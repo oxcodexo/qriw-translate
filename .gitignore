@@ -1,0 +1,8 @@
+node_modules/
+dist/
+build/
+.web-ext-output/
+*.zip
+.env
+.env.*
+.DS_Store
