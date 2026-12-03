@@ -2,7 +2,7 @@
 
 Issues and specs for this repo live as markdown files in `.scratch/`.
 
-The v1 spec currently lives at `SPEC.md` in the repo root. Tickets for it live under `.scratch/qriw-translate/`.
+The v1 spec lives at `.scratch/qriw-translate/spec.md`. Tickets for it live under `.scratch/qriw-translate/issues/`.
 
 ## Conventions
 

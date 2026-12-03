@@ -1,6 +1,6 @@
 # Qriw Translate
 
-Firefox/Zen extension that translates selected text in an in-page bubble. The v1 product specification is [`SPEC.md`](./SPEC.md); read it before making product or scope decisions.
+Firefox/Zen extension that translates selected text in an in-page bubble. The v1 product specification is [`.scratch/qriw-translate/spec.md`](./.scratch/qriw-translate/spec.md); read it before making product or scope decisions.
 
 ## Working agreements
 
