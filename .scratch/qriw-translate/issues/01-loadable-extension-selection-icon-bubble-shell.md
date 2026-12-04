@@ -1,0 +1,20 @@
+# 01: Loadable extension with selection icon and bubble shell
+
+**What to build:** A walking-skeleton Qriw Translate extension that loads in Firefox/Zen and Chrome from one pnpm/WXT project. The project builds Firefox MV2 and Chrome MV3 outputs, uses strict TypeScript, Vitest, ESLint, and Prettier, and carries the original Qriw mark plus 16/32/48/128 px toolbar icons. On a normal page, a settled mouse or keyboard selection shows a 24 px Qriw icon near the selection end, offset about 6 px and kept inside the viewport. Clicking the icon opens a 360 px Shadow DOM bubble anchored beside it, showing the selected source text and a close control; the icon stays visible. Outside click, Escape, page scroll, window resize, selection collapse, and the close button dismiss the bubble, while scrolling inside the bubble does not. Inputs, textareas, PDFs, and restricted pages are ignored quietly; contenteditable and iframe selections work. No translation request is made in this slice.
+
+**Blocked by:** None (can start immediately)
+
+**Status:** ready-for-agent
+
+- [ ] `pnpm` install, typecheck, test, lint, Firefox build, and Chrome build commands exist and pass; outputs are loadable temporarily.
+- [ ] The extension loads in Firefox/Zen and the content script runs on normal pages and in iframes.
+- [ ] Mouse drag, double-click, and triple-click selections show the icon after the selection settles; keyboard selections show it after the settle delay.
+- [ ] The icon is a 24 px circular Qriw button positioned near the selection end, offset about 6 px, and clamped to the viewport.
+- [ ] The Qriw UI lives in a Shadow DOM host that resets inherited page styles, uses a very high z-index, and disables pointer events outside the icon and bubble.
+- [ ] Clicking the icon opens a 360 px bubble anchored beside the icon with the source text and a close control; the selection is not cleared and the icon remains visible.
+- [ ] Bubble placement prefers below-left, flips above or left when needed, clamps to 8 px viewport margins, and caps at the viewport width minus margins and 70 vh with an internal scroll area.
+- [ ] Outside click, Escape, page scroll, window resize, selection collapse, and close dismiss the bubble; internal bubble scrolling does not.
+- [ ] Selections in inputs, textareas, PDFs, and restricted pages are ignored quietly; contenteditable and iframe selections work.
+- [ ] The geometry seam is a pure, tested placement function covering below/above flipping, horizontal clamping, and viewport edges.
+- [ ] The original Qriw mark and toolbar icons are present; no Google logo, colors, or trade dress is used.
+- [ ] No network request is made and no selected text is persisted or logged.
