@@ -1,0 +1,208 @@
+import { placeBubble } from '../geometry/placement';
+import { createQriwMark } from './mark';
+import { qriwStyles } from './styles';
+
+const ICON_SIZE = 24;
+const VIEWPORT_MARGIN = 8;
+
+function clamp(value: number, minimum: number, maximum: number): number {
+  return Math.min(Math.max(value, minimum), maximum);
+}
+
+export class QriwUi {
+  private readonly doc: Document;
+  private host: HTMLElement | null = null;
+  private root: HTMLElement | null = null;
+  private icon: HTMLButtonElement | null = null;
+  private bubble: HTMLElement | null = null;
+  private selectedText = '';
+
+  constructor(doc: Document) {
+    this.doc = doc;
+  }
+
+  get isVisible(): boolean {
+    return this.host !== null;
+  }
+
+  get isBubbleOpen(): boolean {
+    return this.bubble !== null;
+  }
+
+  ownsEvent(event: Event): boolean {
+    return this.host !== null && event.composedPath().includes(this.host);
+  }
+
+  showIcon(text: string, x: number, y: number): void {
+    const root = this.ensureRoot();
+    if (this.bubble && text !== this.selectedText) {
+      this.closeBubble();
+    }
+    this.selectedText = text;
+
+    let icon = this.icon;
+    if (!icon) {
+      icon = this.createIcon();
+      root.append(icon);
+      this.icon = icon;
+    }
+
+    const width = this.viewportWidth();
+    const height = this.viewportHeight();
+    const left = clamp(
+      x,
+      VIEWPORT_MARGIN,
+      Math.max(VIEWPORT_MARGIN, width - VIEWPORT_MARGIN - ICON_SIZE),
+    );
+    const top = clamp(
+      y,
+      VIEWPORT_MARGIN,
+      Math.max(VIEWPORT_MARGIN, height - VIEWPORT_MARGIN - ICON_SIZE),
+    );
+
+    icon.style.left = `${left}px`;
+    icon.style.top = `${top}px`;
+  }
+
+  openBubble(): void {
+    const icon = this.icon;
+    if (this.bubble || !icon || !this.selectedText) return;
+
+    const root = this.ensureRoot();
+    const bubble = this.createBubble();
+    bubble.style.visibility = 'hidden';
+    root.append(bubble);
+    this.bubble = bubble;
+
+    // Use the layout size rather than the animated rect so the fade/scale
+    // animation cannot skew placement.
+    const iconRect = icon.getBoundingClientRect();
+    const position = placeBubble({
+      anchor: {
+        left: iconRect.left,
+        top: iconRect.top,
+        width: iconRect.width,
+        height: iconRect.height,
+      },
+      viewport: {
+        width: this.viewportWidth(),
+        height: this.viewportHeight(),
+      },
+      bubble: {
+        width: bubble.offsetWidth,
+        height: bubble.offsetHeight,
+      },
+    });
+
+    bubble.style.left = `${position.left}px`;
+    bubble.style.top = `${position.top}px`;
+    bubble.style.visibility = '';
+  }
+
+  closeBubble(): void {
+    this.bubble?.remove();
+    this.bubble = null;
+  }
+
+  hide(): void {
+    this.host?.remove();
+    this.host = null;
+    this.root = null;
+    this.icon = null;
+    this.bubble = null;
+    this.selectedText = '';
+  }
+
+  private ensureRoot(): HTMLElement {
+    if (this.root) return this.root;
+
+    const host = this.doc.createElement('qriw-translate-ui');
+    host.style.cssText = [
+      'all: initial !important',
+      'position: fixed !important',
+      'inset: 0 !important',
+      'display: block !important',
+      'width: 100% !important',
+      'height: 100% !important',
+      'overflow: visible !important',
+      'pointer-events: none !important',
+      'z-index: 2147483647 !important',
+    ].join('; ');
+
+    const shadow = host.attachShadow({ mode: 'open' });
+    const style = this.doc.createElement('style');
+    style.textContent = qriwStyles;
+
+    const root = this.doc.createElement('div');
+    root.className = 'qriw-root';
+
+    shadow.append(style, root);
+    this.doc.documentElement.append(host);
+
+    this.host = host;
+    this.root = root;
+    return root;
+  }
+
+  private createIcon(): HTMLButtonElement {
+    const icon = this.doc.createElement('button');
+    icon.type = 'button';
+    icon.className = 'qriw-icon';
+    icon.setAttribute('aria-label', 'Translate selection with Qriw');
+    icon.title = 'Translate selection with Qriw';
+    icon.append(createQriwMark(this.doc));
+    icon.addEventListener('click', () => {
+      this.openBubble();
+    });
+    return icon;
+  }
+
+  private createBubble(): HTMLElement {
+    const bubble = this.doc.createElement('div');
+    bubble.className = 'qriw-bubble';
+    bubble.setAttribute('role', 'dialog');
+    bubble.setAttribute('aria-label', 'Qriw Translate');
+
+    const header = this.doc.createElement('div');
+    header.className = 'qriw-bubble-header';
+
+    const title = this.doc.createElement('span');
+    title.className = 'qriw-bubble-title';
+    title.textContent = 'Qriw Translate';
+
+    const close = this.doc.createElement('button');
+    close.type = 'button';
+    close.className = 'qriw-close';
+    close.setAttribute('aria-label', 'Close Qriw Translate');
+    close.textContent = '\u00d7';
+    close.addEventListener('click', () => {
+      this.closeBubble();
+      this.icon?.focus({ preventScroll: true });
+    });
+
+    const body = this.doc.createElement('div');
+    body.className = 'qriw-bubble-body';
+
+    const sourceLabel = this.doc.createElement('p');
+    sourceLabel.className = 'qriw-source-label';
+    sourceLabel.textContent = 'Selected text';
+
+    const source = this.doc.createElement('p');
+    source.className = 'qriw-source';
+    source.setAttribute('dir', 'auto');
+    source.textContent = this.selectedText;
+
+    header.append(title, close);
+    body.append(sourceLabel, source);
+    bubble.append(header, body);
+    return bubble;
+  }
+
+  private viewportWidth(): number {
+    return this.doc.defaultView?.innerWidth ?? 0;
+  }
+
+  private viewportHeight(): number {
+    return this.doc.defaultView?.innerHeight ?? 0;
+  }
+}

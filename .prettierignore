@@ -1,0 +1,10 @@
+node_modules/
+.output/
+.wxt/
+.scratch/
+.agents/
+docs/
+AGENTS.md
+skills-lock.json
+pnpm-lock.yaml
+public/
