@@ -10,7 +10,15 @@ Firefox/Zen extension that translates selected text in an in-page bubble. The v1
 
 ## Commands
 
-Build, test, lint, and typecheck commands will be added here once the project scaffold exists.
+- `pnpm install` — install dependencies and generate WXT types.
+- `pnpm typecheck` — strict TypeScript check.
+- `pnpm test` — run the Vitest suite once.
+- `pnpm lint` — run ESLint.
+- `pnpm format:check` — check Prettier formatting.
+- `pnpm check` — typecheck, test, lint, and check formatting.
+- `pnpm build:firefox` — build Firefox MV2 into `.output/firefox-mv2`.
+- `pnpm build:chrome` — build Chrome MV3 into `.output/chrome-mv3`.
+- `pnpm build` — build both targets.
 
 ## Agent skills
 

@@ -10,17 +10,10 @@ export interface Size {
   height: number;
 }
 
-export interface Viewport {
-  width: number;
-  height: number;
-}
-
 export interface PlacementInput {
   anchor: Rect;
-  viewport: Viewport;
+  viewport: Size;
   bubble: Size;
-  gap?: number;
-  margin?: number;
 }
 
 export interface Position {
@@ -28,10 +21,10 @@ export interface Position {
   top: number;
 }
 
-const DEFAULT_GAP = 6;
-const DEFAULT_MARGIN = 8;
+export const VIEWPORT_MARGIN = 8;
+const PLACEMENT_GAP = 6;
 
-function clamp(value: number, minimum: number, maximum: number): number {
+export function clamp(value: number, minimum: number, maximum: number): number {
   return Math.min(Math.max(value, minimum), maximum);
 }
 
@@ -40,35 +33,29 @@ function clamp(value: number, minimum: number, maximum: number): number {
  * anchor, aligned to its left edge. It flips above or to the right edge when
  * the preferred side does not fit, then clamps to the viewport margins.
  */
-export function placeBubble({
-  anchor,
-  viewport,
-  bubble,
-  gap = DEFAULT_GAP,
-  margin = DEFAULT_MARGIN,
-}: PlacementInput): Position {
+export function placeBubble({ anchor, viewport, bubble }: PlacementInput): Position {
   const anchorBottom = anchor.top + anchor.height;
-  const belowTop = anchorBottom + gap;
-  const aboveTop = anchor.top - gap - bubble.height;
-  const bottomLimit = viewport.height - margin;
+  const belowTop = anchorBottom + PLACEMENT_GAP;
+  const aboveTop = anchor.top - PLACEMENT_GAP - bubble.height;
+  const bottomLimit = viewport.height - VIEWPORT_MARGIN;
   const fitsBelow = belowTop + bubble.height <= bottomLimit;
-  const fitsAbove = aboveTop >= margin;
+  const fitsAbove = aboveTop >= VIEWPORT_MARGIN;
 
   const roomBelow = bottomLimit - anchorBottom;
-  const roomAbove = anchor.top - margin;
+  const roomAbove = anchor.top - VIEWPORT_MARGIN;
   const placeBelow = fitsBelow || (!fitsAbove && roomBelow >= roomAbove);
 
   const top = placeBelow ? belowTop : aboveTop;
-  const topLimit = Math.max(margin, viewport.height - margin - bubble.height);
+  const topLimit = Math.max(VIEWPORT_MARGIN, viewport.height - VIEWPORT_MARGIN - bubble.height);
 
   const preferredLeft = anchor.left;
   const flippedLeft = anchor.left + anchor.width - bubble.width;
-  const fitsRight = preferredLeft + bubble.width <= viewport.width - margin;
+  const fitsRight = preferredLeft + bubble.width <= viewport.width - VIEWPORT_MARGIN;
   const left = fitsRight ? preferredLeft : flippedLeft;
-  const leftLimit = Math.max(margin, viewport.width - margin - bubble.width);
+  const leftLimit = Math.max(VIEWPORT_MARGIN, viewport.width - VIEWPORT_MARGIN - bubble.width);
 
   return {
-    left: clamp(left, margin, leftLimit),
-    top: clamp(top, margin, topLimit),
+    left: clamp(left, VIEWPORT_MARGIN, leftLimit),
+    top: clamp(top, VIEWPORT_MARGIN, topLimit),
   };
 }

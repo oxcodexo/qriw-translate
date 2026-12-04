@@ -1,6 +1,8 @@
 export interface SelectionEndpoint {
   x: number;
   y: number;
+  above: boolean;
+  rtl: boolean;
 }
 
 export interface SelectionSnapshot {
@@ -26,7 +28,7 @@ export function isIgnoredDocument(doc: Document): boolean {
   }
 
   const protocol = doc.defaultView?.location.protocol ?? '';
-  return protocol !== 'http:' && protocol !== 'https:' && protocol !== 'file:';
+  return !['http:', 'https:', 'file:', 'about:', 'data:', 'blob:'].includes(protocol);
 }
 
 function elementFor(node: Node): Element | null {
@@ -40,23 +42,42 @@ function isBackward(selection: Selection): boolean {
   return (anchorNode.compareDocumentPosition(focusNode) & Node.DOCUMENT_POSITION_PRECEDING) !== 0;
 }
 
-function endpointFor(range: Range, backward: boolean): SelectionEndpoint {
-  const rects = Array.from(range.getClientRects()).filter(
-    (rect) => rect.width > 0 || rect.height > 0,
-  );
-  const rect = backward ? rects[0] : rects[rects.length - 1];
-  const bounds = rect ?? range.getBoundingClientRect();
+function isRtlNode(node: Node): boolean {
+  const element = elementFor(node);
+  if (!element) return false;
+  return element.ownerDocument.defaultView?.getComputedStyle(element).direction === 'rtl';
+}
 
-  return {
-    x: backward ? bounds.left : bounds.right,
-    y: bounds.bottom,
-  };
+function rectsFor(range: Range): DOMRect[] {
+  return Array.from(range.getClientRects()).filter((rect) => rect.width > 0 || rect.height > 0);
+}
+
+function focusRectFor(range: Range, backward: boolean): DOMRect {
+  const node = backward ? range.startContainer : range.endContainer;
+  const offset = backward ? range.startOffset : range.endOffset;
+
+  if (node instanceof Text) {
+    try {
+      const caret = node.ownerDocument.createRange();
+      caret.setStart(node, offset);
+      caret.setEnd(node, offset);
+      const rect = caret.getBoundingClientRect();
+      if (rect.height > 0 || rect.width > 0) return rect;
+    } catch {
+      // Fall through to the range's client rectangles.
+    }
+  }
+
+  const rects = rectsFor(range);
+  const rect = backward ? rects[0] : rects[rects.length - 1];
+  return rect ?? range.getBoundingClientRect();
 }
 
 /**
  * Reads the current page selection, ignoring empty and editable-field
- * selections. The endpoint is the visual end of the selection in document
- * order, which is where the Qriw icon is anchored.
+ * selections. The endpoint is the focus point, which is where the user
+ * finished the selection. Backward selections sit above their focus line so
+ * the icon does not cover the selected text.
  */
 export function readSelection(doc: Document): SelectionSnapshot | null {
   const selection = doc.getSelection();
@@ -72,9 +93,15 @@ export function readSelection(doc: Document): SelectionSnapshot | null {
   }
 
   const backward = isBackward(selection);
+  const focusRect = focusRectFor(range, backward);
   return {
     text,
     range,
-    endpoint: endpointFor(range, backward),
+    endpoint: {
+      x: focusRect.left,
+      y: backward ? focusRect.top : focusRect.bottom,
+      above: backward,
+      rtl: isRtlNode(backward ? range.startContainer : range.endContainer),
+    },
   };
 }

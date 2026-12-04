@@ -1,13 +1,10 @@
-import { placeBubble } from '../geometry/placement';
+import { clamp, placeBubble, VIEWPORT_MARGIN } from '../geometry/placement';
 import { createQriwMark } from './mark';
+import type { SelectionEndpoint } from './selection';
 import { qriwStyles } from './styles';
 
 const ICON_SIZE = 24;
-const VIEWPORT_MARGIN = 8;
-
-function clamp(value: number, minimum: number, maximum: number): number {
-  return Math.min(Math.max(value, minimum), maximum);
-}
+const ICON_OFFSET = 6;
 
 export class QriwUi {
   private readonly doc: Document;
@@ -21,7 +18,7 @@ export class QriwUi {
     this.doc = doc;
   }
 
-  get isVisible(): boolean {
+  get isIconVisible(): boolean {
     return this.host !== null;
   }
 
@@ -33,7 +30,7 @@ export class QriwUi {
     return this.host !== null && event.composedPath().includes(this.host);
   }
 
-  showIcon(text: string, x: number, y: number): void {
+  showIcon(text: string, endpoint: SelectionEndpoint): void {
     const root = this.ensureRoot();
     if (this.bubble && text !== this.selectedText) {
       this.closeBubble();
@@ -49,13 +46,19 @@ export class QriwUi {
 
     const width = this.viewportWidth();
     const height = this.viewportHeight();
+    const horizontalAnchor = endpoint.rtl
+      ? endpoint.x - ICON_OFFSET - ICON_SIZE
+      : endpoint.x + ICON_OFFSET;
     const left = clamp(
-      x,
+      horizontalAnchor,
       VIEWPORT_MARGIN,
       Math.max(VIEWPORT_MARGIN, width - VIEWPORT_MARGIN - ICON_SIZE),
     );
+    const verticalAnchor = endpoint.above
+      ? endpoint.y - ICON_OFFSET - ICON_SIZE
+      : endpoint.y + ICON_OFFSET;
     const top = clamp(
-      y,
+      verticalAnchor,
       VIEWPORT_MARGIN,
       Math.max(VIEWPORT_MARGIN, height - VIEWPORT_MARGIN - ICON_SIZE),
     );

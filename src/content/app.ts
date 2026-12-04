@@ -2,13 +2,14 @@ import { isEditableEvent, isIgnoredDocument, readSelection } from './selection';
 import { QriwUi } from './ui';
 
 const SETTLE_DELAY_MS = 120;
-const ICON_OFFSET = 6;
 const SELECTION_KEYS = new Set(['Home', 'End', 'PageUp', 'PageDown']);
 
 function isSelectionKey(event: KeyboardEvent): boolean {
-  if (event.key.startsWith('Arrow')) return true;
-  if (SELECTION_KEYS.has(event.key)) return true;
-  return (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a';
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a') {
+    return true;
+  }
+  if (!event.shiftKey) return false;
+  return event.key.startsWith('Arrow') || SELECTION_KEYS.has(event.key);
 }
 
 function sameRange(first: Range | null, second: Range): boolean {
@@ -49,7 +50,7 @@ export function startContentUi(): void {
     settleTimer = null;
     const snapshot = readSelection(doc);
     if (!snapshot) {
-      if (ui.isVisible) dismiss();
+      if (ui.isIconVisible) dismiss();
       return;
     }
 
@@ -58,11 +59,7 @@ export function startContentUi(): void {
     }
 
     lastRange = snapshot.range.cloneRange();
-    ui.showIcon(
-      snapshot.text,
-      snapshot.endpoint.x + ICON_OFFSET,
-      snapshot.endpoint.y + ICON_OFFSET,
-    );
+    ui.showIcon(snapshot.text, snapshot.endpoint);
   };
 
   const scheduleRefresh = (): void => {
@@ -80,7 +77,7 @@ export function startContentUi(): void {
     if (event.button === 0) {
       mouseDownAt = { x: event.clientX, y: event.clientY };
     }
-    if (ui.isVisible) dismiss();
+    if (ui.isIconVisible) dismiss();
   };
 
   const onMouseUp = (event: MouseEvent): void => {
@@ -93,12 +90,12 @@ export function startContentUi(): void {
     }
 
     const dragged = start ? Math.hypot(event.clientX - start.x, event.clientY - start.y) > 3 : true;
-    if (event.detail <= 1 && !dragged) return;
+    if (event.detail <= 1 && !dragged && !event.shiftKey) return;
     scheduleRefresh();
   };
 
   const onKeyDown = (event: KeyboardEvent): void => {
-    if (event.key === 'Escape' && ui.isVisible) {
+    if (event.key === 'Escape' && ui.isIconVisible) {
       dismiss();
     }
   };
@@ -113,7 +110,7 @@ export function startContentUi(): void {
   };
 
   const onSelectionChange = (): void => {
-    if (!ui.isVisible) return;
+    if (!ui.isIconVisible) return;
     const selection = doc.getSelection();
     if (
       !selection ||
@@ -127,11 +124,11 @@ export function startContentUi(): void {
 
   const onScroll = (event: Event): void => {
     if (ui.ownsEvent(event)) return;
-    if (ui.isVisible) dismiss();
+    if (ui.isIconVisible) dismiss();
   };
 
   const onResize = (): void => {
-    if (ui.isVisible) dismiss();
+    if (ui.isIconVisible) dismiss();
   };
 
   doc.addEventListener('mousedown', onMouseDown, true);

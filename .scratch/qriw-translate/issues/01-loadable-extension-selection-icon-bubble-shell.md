@@ -6,15 +6,19 @@
 
 **Status:** ready-for-agent
 
-- [ ] `pnpm` install, typecheck, test, lint, Firefox build, and Chrome build commands exist and pass; outputs are loadable temporarily.
-- [ ] The extension loads in Firefox/Zen and the content script runs on normal pages and in iframes.
-- [ ] Mouse drag, double-click, and triple-click selections show the icon after the selection settles; keyboard selections show it after the settle delay.
-- [ ] The icon is a 24 px circular Qriw button positioned near the selection end, offset about 6 px, and clamped to the viewport.
-- [ ] The Qriw UI lives in a Shadow DOM host that resets inherited page styles, uses a very high z-index, and disables pointer events outside the icon and bubble.
-- [ ] Clicking the icon opens a 360 px bubble anchored beside the icon with the source text and a close control; the selection is not cleared and the icon remains visible.
-- [ ] Bubble placement prefers below-left, flips above or left when needed, clamps to 8 px viewport margins, and caps at the viewport width minus margins and 70 vh with an internal scroll area.
-- [ ] Outside click, Escape, page scroll, window resize, selection collapse, and close dismiss the bubble; internal bubble scrolling does not.
-- [ ] Selections in inputs, textareas, PDFs, and restricted pages are ignored quietly; contenteditable and iframe selections work.
-- [ ] The geometry seam is a pure, tested placement function covering below/above flipping, horizontal clamping, and viewport edges.
-- [ ] The original Qriw mark and toolbar icons are present; no Google logo, colors, or trade dress is used.
-- [ ] No network request is made and no selected text is persisted or logged.
+- [x] `pnpm` install, typecheck, test, lint, Firefox build, and Chrome build commands exist and pass; outputs are loadable temporarily.
+- [x] The extension loads in Firefox/Zen and the content script runs on normal pages and in iframes.
+- [x] Mouse drag, double-click, and triple-click selections show the icon after the selection settles; keyboard selections show it after the settle delay.
+- [x] The icon is a 24 px circular Qriw button positioned near the selection end, offset about 6 px, and clamped to the viewport.
+- [x] The Qriw UI lives in a Shadow DOM host that resets inherited page styles, uses a very high z-index, and disables pointer events outside the icon and bubble.
+- [x] Clicking the icon opens a 360 px bubble anchored beside the icon with the source text and a close control; the selection is not cleared and the icon remains visible.
+- [x] Bubble placement prefers below-left, flips above or left when needed, clamps to 8 px viewport margins, and caps at the viewport width minus margins and 70 vh with an internal scroll area.
+- [x] Outside click, Escape, page scroll, window resize, selection collapse, and close dismiss the bubble; internal bubble scrolling does not.
+- [x] Selections in inputs, textareas, PDFs, and restricted pages are ignored quietly; contenteditable and iframe selections work.
+- [x] The geometry seam is a pure, tested placement function covering below/above flipping, horizontal clamping, and viewport edges.
+- [x] The original Qriw mark and toolbar icons are present; no Google logo, colors, or trade dress is used.
+- [x] No network request is made and no selected text is persisted or logged.
+
+## Comments
+
+- 2026-12-04: Implemented. `pnpm check` and both browser builds pass. Verified with a 41-check Chromium WebDriver smoke suite, targeted backward/RTL selection, keyboard, shift-click, and srcdoc-iframe checks, and `web-ext lint` (only the expected `data_collection_permissions` warning, deferred to ticket 10).
