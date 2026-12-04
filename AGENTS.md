@@ -6,6 +6,7 @@ Firefox/Zen extension that translates selected text in an in-page bubble. The v1
 
 - Build against the spec. If the spec is ambiguous or wrong, stop and raise it instead of inventing scope.
 - Use the installed engineering skills for non-trivial work: `to-tickets` to slice the spec, `implement`/`implement-spec` to build, `tdd` for behaviour, `code-review` before merging.
+- Close each ticket when its implementation and review are complete: tick the acceptance criteria, set `Status: done`, and append a verification comment. See `docs/agents/issue-tracker.md`.
 - Keep the domain vocabulary in `GLOSSARY.md` once it exists, and respect ADRs in `docs/adr/`.
 
 ## Commands

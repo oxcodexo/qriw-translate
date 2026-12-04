@@ -12,6 +12,26 @@ The v1 spec lives at `.scratch/qriw-translate/spec.md`. Tickets for it live unde
 - Triage state is recorded as a `Status:` line near the top of each issue file (see `triage-labels.md` for the role strings)
 - Comments and conversation history append to the bottom of the file under a `## Comments` heading
 
+## Implementation lifecycle
+
+Implementation tickets use these `Status:` values:
+
+- `ready-for-agent` — fully specified, unblocked, and available for an agent to pick up
+- `done` — implemented, reviewed, and verified
+
+`done` is a completion state, not a triage role; `/triage` assigns only the five triage roles in `triage-labels.md`.
+
+A ticket is available only when its `Status:` is `ready-for-agent` and every ticket listed in `Blocked by:` is `done`.
+
+## Closing work
+
+Close a ticket only after its implementation and code review are complete:
+
+1. Tick every acceptance criterion. If one cannot be met, leave it unticked and raise it instead of closing.
+2. Run `pnpm check` and the relevant build(s).
+3. Set `**Status:** done`.
+4. Append a comment under `## Comments` recording the verification and the commit(s) that delivered it.
+
 ## When a skill says "publish to the issue tracker"
 
 Create a new file under `.scratch/<feature-slug>/` (creating the directory if needed).

@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] `pnpm` install, typecheck, test, lint, Firefox build, and Chrome build commands exist and pass; outputs are loadable temporarily.
 - [x] The extension loads in Firefox/Zen and the content script runs on normal pages and in iframes.

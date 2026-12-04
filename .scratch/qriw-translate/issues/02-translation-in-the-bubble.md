@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 — Loadable extension with selection icon and bubble shell
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] Clicking the icon sends only the selected text, source language, and target language to the fixed translation endpoint; no URL, page title, or browsing data is sent.
 - [x] The request uses the fixed endpoint as a POST form with `client=gtx`, `sl`, `tl`, `dt=t`, `dt=bd`, `dt=md`, `dt=rm`, and `q`.
