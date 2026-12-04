@@ -50,10 +50,10 @@ A Flatpak browser cannot read the rest of the build directory when you select `m
 
 ```sh
 pnpm zip:firefox
-cp .output/qriw-translate-0.1.0-firefox.zip ~/Downloads/qriw-firefox.xpi
+cp .output/qriw-translate-0.1.0-firefox.zip .output/qriw-firefox.xpi
 ```
 
-In step 4, select `~/Downloads/qriw-firefox.xpi` instead. The archive contains the manifest, icons, and content script, so the sandbox does not need access to the repository. Alternatively, grant the Flatpak app read-only access to the repository with Flatseal and load `manifest.json` as usual.
+In step 4, select `.output/qriw-firefox.xpi` instead. The archive contains the manifest, icons, and content script, so the sandbox does not need access to the rest of the repository. If the file picker does not show the hidden `.output` folder, press `Ctrl+L` and paste the path. If it still cannot reach the repository, copy the archive to `~/Downloads/qriw-firefox.xpi` and select that instead. Alternatively, grant the Flatpak app read-only access to the repository with Flatseal and load `manifest.json` as usual.
 
 ### Chrome
 
