@@ -260,16 +260,16 @@ export class QriwUi {
     const detected = languageDisplayName(detectedSource);
     const target = languageDisplayName(targetLanguage) || targetLanguage;
     if (detected) {
-      const source = this.doc.createElement('span');
-      source.className = 'qriw-language-source';
-      source.textContent = `Detected: ${detected}`;
+      const detectedLabel = this.doc.createElement('span');
+      detectedLabel.className = 'qriw-language-source';
+      detectedLabel.textContent = `Detected: ${detected}`;
 
       const arrow = this.doc.createElement('span');
       arrow.className = 'qriw-language-arrow';
       arrow.setAttribute('aria-hidden', 'true');
       arrow.textContent = '→';
 
-      row.append(source, arrow);
+      row.append(detectedLabel, arrow);
     }
 
     const targetName = this.doc.createElement('span');
@@ -287,6 +287,7 @@ export class QriwUi {
   private createTranslationSection(translation: TranslationResult): HTMLElement {
     const section = this.doc.createElement('section');
     section.className = 'qriw-translation-section';
+    section.setAttribute('aria-label', 'Translation');
 
     const header = this.createSectionHeader('Translation');
     this.addCopyAction(header.actions, 'Copy translation', () => this.translationText);
@@ -318,7 +319,7 @@ export class QriwUi {
     section.className = 'qriw-dictionary';
     section.setAttribute('aria-label', 'Dictionary');
 
-    const title = this.doc.createElement('h3');
+    const title = this.doc.createElement('p');
     title.className = 'qriw-dictionary-title';
     title.textContent = 'Dictionary';
     section.append(title);
@@ -384,7 +385,7 @@ export class QriwUi {
     button.textContent = 'Copy';
     button.setAttribute('aria-label', label);
     button.addEventListener('click', () => {
-      void this.copy(status, getText());
+      void this.copy(status, button, getText());
     });
 
     actions.append(status, button);
@@ -419,9 +420,15 @@ export class QriwUi {
     return romanization;
   }
 
-  private async copy(status: HTMLElement, text: string): Promise<void> {
-    const copied = await copyText(this.doc, text, this.root ?? undefined);
+  private async copy(status: HTMLElement, button: HTMLButtonElement, text: string): Promise<void> {
+    let copied = false;
+    try {
+      copied = await copyText(this.doc, text, this.root ?? undefined);
+    } catch {
+      // Surface unexpected clipboard failures as the same inline error.
+    }
     if (!this.bubble) return;
+    button.focus({ preventScroll: true });
     this.showCopyFeedback(status, copied ? 'Copied' : "Couldn't copy", !copied);
   }
 
@@ -464,12 +471,13 @@ export class QriwUi {
     const supported = typeof SpeechSynthesisUtterance !== 'undefined';
     const voices = this.doc.defaultView?.speechSynthesis?.getVoices() ?? [];
     for (const { button, getLanguage } of this.listenButtons) {
-      button.hidden = !supported || selectVoice(voices, getLanguage()) === null;
+      const language = getLanguage();
+      button.hidden = !supported || !language || selectVoice(voices, language) === null;
     }
   }
 
   private speak(text: string, language: string): void {
-    if (!text) return;
+    if (!text || !language) return;
 
     const synthesis = this.doc.defaultView?.speechSynthesis;
     if (!synthesis || typeof SpeechSynthesisUtterance === 'undefined') return;
@@ -595,6 +603,7 @@ export class QriwUi {
 
     const sourceSection = this.doc.createElement('section');
     sourceSection.className = 'qriw-source-section';
+    sourceSection.setAttribute('aria-label', 'Selected text');
     const sourceHeader = this.createSectionHeader('Selected text');
     this.addCopyAction(sourceHeader.actions, 'Copy source', () => this.selectedText);
     this.addListenAction(

@@ -31,7 +31,8 @@ export const qriwStyles = `
   overflow: visible;
   pointer-events: none;
   direction: ltr;
-  text-align: left;
+  text-align: start;
+  color-scheme: light dark;
   font-family:
     system-ui,
     -apple-system,
@@ -221,7 +222,7 @@ export const qriwStyles = `
   margin: 0;
   padding: 3px 6px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 8px;
   background: transparent;
   color: var(--qriw-muted);
   font: inherit;
@@ -275,7 +276,7 @@ export const qriwStyles = `
   margin: 4px 0 0;
   padding: 0;
   border: 0;
-  border-radius: 4px;
+  border-radius: 8px;
   background: transparent;
   color: var(--qriw-accent);
   font: inherit;

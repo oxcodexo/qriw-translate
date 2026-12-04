@@ -1,8 +1,8 @@
 import type { DefinitionGroup, DictionaryGroup } from '../translation/types';
 
-export const MAX_TERMS_PER_PART_OF_SPEECH = 3;
-export const MAX_DEFINITIONS_PER_PART_OF_SPEECH = 2;
-export const MAX_DEFINITIONS_TOTAL = 6;
+const MAX_TERMS_PER_PART_OF_SPEECH = 3;
+const MAX_DEFINITIONS_PER_PART_OF_SPEECH = 2;
+const MAX_DEFINITIONS_TOTAL = 6;
 
 export interface DictionaryEntry {
   partOfSpeech: string;

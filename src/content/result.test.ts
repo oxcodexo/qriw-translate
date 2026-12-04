@@ -56,6 +56,17 @@ describe('buildDictionaryEntries', () => {
     ]);
   });
 
+  it('caps alternatives per part of speech across duplicate groups', () => {
+    const dictionary: DictionaryGroup[] = [
+      { partOfSpeech: 'noun', terms: ['one', 'two'] },
+      { partOfSpeech: 'noun', terms: ['three', 'four'] },
+    ];
+
+    expect(buildDictionaryEntries(dictionary, [])).toEqual([
+      { partOfSpeech: 'noun', terms: ['one', 'two', 'three'], definitions: [] },
+    ]);
+  });
+
   it('returns no entries when the provider returns no dictionary data', () => {
     expect(buildDictionaryEntries([], [])).toEqual([]);
   });

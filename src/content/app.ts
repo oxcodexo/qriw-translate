@@ -169,7 +169,7 @@ export function startContentUi({ client, resolveTargetLanguage }: ContentUiOptio
   };
 
   const onSelectionChange = (): void => {
-    if (!ui.isIconVisible || ui.ownsFocus()) return;
+    if (!ui.isIconVisible || (ui.isBubbleOpen && ui.ownsFocus())) return;
     const selection = doc.getSelection();
     if (
       !selection ||
