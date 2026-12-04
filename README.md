@@ -42,6 +42,19 @@ pnpm install
 3. Choose **Load Temporary Add-on…**.
 4. Select `.output/firefox-mv2/manifest.json`.
 
+Temporary add-ons are removed when the browser restarts; repeat these steps after a restart.
+
+#### Flatpak Firefox or Zen
+
+A Flatpak browser cannot read the rest of the build directory when you select `manifest.json`; the content script then fails with `Unable to load script` and no icon appears. Load a packaged archive instead:
+
+```sh
+pnpm zip:firefox
+cp .output/qriw-translate-0.1.0-firefox.zip ~/Downloads/qriw-firefox.xpi
+```
+
+In step 4, select `~/Downloads/qriw-firefox.xpi` instead. The archive contains the manifest, icons, and content script, so the sandbox does not need access to the repository. Alternatively, grant the Flatpak app read-only access to the repository with Flatseal and load `manifest.json` as usual.
+
 ### Chrome
 
 1. Run `pnpm build:chrome`.

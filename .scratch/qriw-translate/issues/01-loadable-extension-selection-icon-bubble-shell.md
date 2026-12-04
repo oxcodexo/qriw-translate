@@ -22,3 +22,4 @@
 ## Comments
 
 - 2026-12-04: Implemented. `pnpm check` and both browser builds pass. Verified with a 41-check Chromium WebDriver smoke suite, targeted backward/RTL selection, keyboard, shift-click, and srcdoc-iframe checks, and `web-ext lint` (only the expected `data_collection_permissions` warning, deferred to ticket 10).
+- 2026-12-04: Manually verified in Zen. Earlier no-icon reports were caused by loading the temporary add-on from `.output/firefox-mv2/manifest.json` in a Flatpak browser: the sandbox exposed only `manifest.json`, so `content-scripts/content.js` failed with `Unable to load script`. Loading the packaged XPI from `~/Downloads` works. README now documents the Flatpak packaging step.
