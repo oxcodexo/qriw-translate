@@ -1,6 +1,6 @@
 # Qriw Translate
 
-Qriw Translate is a Firefox/Zen extension that translates selected text in an in-page bubble. This repository currently contains the first vertical slice: a loadable extension that shows the Qriw selection icon and an empty translation bubble shell. It makes no network requests and stores no selected text.
+Qriw Translate is a Firefox/Zen extension that translates selected text in an in-page bubble. Clicking the Qriw icon sends only the selected text and language pair to the fixed Google Translate endpoint, then shows the translation, the detected source language, or a clear error with a Retry action. Successful results are cached in memory only; no selected text or translation history is persisted.
 
 ## Requirements
 
@@ -64,10 +64,14 @@ In step 4, select `.output/qriw-firefox.xpi` instead. The archive contains the m
 
 ## Use it
 
-Select text on a normal page with the mouse or keyboard. After the selection settles, a 24 px Qriw icon appears near the selection end. Click it to open the bubble; the source text and a close control are shown. The icon remains visible.
+Select text on a normal page with the mouse or keyboard. After the selection settles, a 24 px Qriw icon appears near the selection end. Click it to open the bubble and translate the selection. The bubble shows **Translating…** while the request runs, then the translation and detected source language. If the request fails, the bubble shows the mapped message and a **Retry** button.
+
+Requests time out after 15 seconds. Transient network failures and 5xx responses get one automatic retry with a short backoff; rate limits and other 4xx responses do not. Selections over 5,000 characters are rejected with a limit message and are never sent to the provider.
 
 The bubble closes on outside click, Escape, page scroll, window resize, selection collapse, or the close button. Scrolling inside the bubble does not close it. Selections in inputs, textareas, PDFs, and restricted pages are ignored. Contenteditable regions and iframes work.
 
 ## Privacy
 
-This slice makes no network requests and does not persist or log selected text. Translation arrives in a later slice.
+Qriw sends only the selected text, source language, and target language to `https://translate.googleapis.com/translate_a/single`, and only after you click the Qriw icon. It does not send the page URL, page title, browsing history, or a user identifier. The manifest requests host access only for that endpoint, and the endpoint is fixed rather than user-configurable.
+
+Successful translations are kept in a memory-only LRU cache (about 50 entries for about 10 minutes) in the background context. Nothing is written to extension storage, the browser history, analytics, or logs, and the cache disappears when the background context stops. Google's endpoint is unofficial and may rate-limit, change, or block requests; Qriw surfaces those failures instead of hiding them.

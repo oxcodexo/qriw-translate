@@ -14,6 +14,7 @@ export default defineConfig({
       128: 'icon/128.png',
     },
     permissions: [],
+    host_permissions: ['https://translate.googleapis.com/*'],
     ...(browser === 'firefox'
       ? {
           browser_specific_settings: {

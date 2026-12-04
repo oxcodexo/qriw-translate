@@ -1,4 +1,7 @@
 import { clamp, placeBubble, VIEWPORT_MARGIN } from '../geometry/placement';
+import { languageDisplayName } from '../language/display-name';
+import type { TranslationError } from '../translation/errors';
+import type { TranslationResult } from '../translation/types';
 import { createQriwMark } from './mark';
 import type { SelectionEndpoint } from './selection';
 import { qriwStyles } from './styles';
@@ -6,16 +9,24 @@ import { qriwStyles } from './styles';
 const ICON_SIZE = 24;
 const ICON_OFFSET = 6;
 
+export interface QriwUiHandlers {
+  onTranslate(text: string): void;
+  onClose(): void;
+}
+
 export class QriwUi {
   private readonly doc: Document;
+  private readonly handlers: QriwUiHandlers;
   private host: HTMLElement | null = null;
   private root: HTMLElement | null = null;
   private icon: HTMLButtonElement | null = null;
   private bubble: HTMLElement | null = null;
+  private result: HTMLElement | null = null;
   private selectedText = '';
 
-  constructor(doc: Document) {
+  constructor(doc: Document, handlers: QriwUiHandlers) {
     this.doc = doc;
+    this.handlers = handlers;
   }
 
   get isIconVisible(): boolean {
@@ -76,6 +87,7 @@ export class QriwUi {
     bubble.style.visibility = 'hidden';
     root.append(bubble);
     this.bubble = bubble;
+    this.showLoading();
 
     // Use the layout size rather than the animated rect so the fade/scale
     // animation cannot skew placement.
@@ -102,17 +114,75 @@ export class QriwUi {
     bubble.style.visibility = '';
   }
 
+  showLoading(): void {
+    const result = this.result;
+    if (!result) return;
+
+    const status = this.doc.createElement('p');
+    status.className = 'qriw-status';
+    status.setAttribute('role', 'status');
+    status.textContent = 'Translating…';
+    result.replaceChildren(status);
+    result.setAttribute('aria-busy', 'true');
+  }
+
+  showTranslation(translation: TranslationResult): void {
+    const result = this.result;
+    if (!result) return;
+
+    const children: HTMLElement[] = [];
+    if (translation.detectedSource) {
+      const detected = this.doc.createElement('p');
+      detected.className = 'qriw-detected';
+      detected.textContent = `Detected: ${languageDisplayName(translation.detectedSource)}`;
+      children.push(detected);
+    }
+
+    const text = this.doc.createElement('p');
+    text.className = 'qriw-translation';
+    text.setAttribute('dir', 'auto');
+    text.textContent = translation.translation;
+    children.push(text);
+
+    result.replaceChildren(...children);
+    result.removeAttribute('aria-busy');
+  }
+
+  showError(error: TranslationError): void {
+    const result = this.result;
+    if (!result) return;
+
+    const message = this.doc.createElement('p');
+    message.className = 'qriw-error';
+    message.setAttribute('role', 'alert');
+    message.textContent = error.message;
+
+    const retry = this.doc.createElement('button');
+    retry.type = 'button';
+    retry.className = 'qriw-retry';
+    retry.textContent = 'Retry';
+    retry.addEventListener('click', () => {
+      this.handlers.onTranslate(this.selectedText);
+    });
+
+    result.replaceChildren(message, retry);
+    result.removeAttribute('aria-busy');
+  }
+
   closeBubble(): void {
-    this.bubble?.remove();
+    if (!this.bubble) return;
+    this.bubble.remove();
     this.bubble = null;
+    this.result = null;
+    this.handlers.onClose();
   }
 
   hide(): void {
+    this.closeBubble();
     this.host?.remove();
     this.host = null;
     this.root = null;
     this.icon = null;
-    this.bubble = null;
     this.selectedText = '';
   }
 
@@ -155,7 +225,9 @@ export class QriwUi {
     icon.title = 'Translate selection with Qriw';
     icon.append(createQriwMark(this.doc));
     icon.addEventListener('click', () => {
+      if (this.bubble || !this.selectedText) return;
       this.openBubble();
+      this.handlers.onTranslate(this.selectedText);
     });
     return icon;
   }
@@ -195,9 +267,14 @@ export class QriwUi {
     source.setAttribute('dir', 'auto');
     source.textContent = this.selectedText;
 
+    const result = this.doc.createElement('div');
+    result.className = 'qriw-result';
+    result.setAttribute('aria-live', 'polite');
+
     header.append(title, close);
-    body.append(sourceLabel, source);
+    body.append(sourceLabel, source, result);
     bubble.append(header, body);
+    this.result = result;
     return bubble;
   }
 

@@ -1,8 +1,16 @@
+import { DEFAULT_TARGET_LANGUAGE } from '../language/display-name';
+import { isAbortError, toTranslationError } from '../translation/errors';
+import type { TranslationClient } from '../translation/messaging';
 import { isEditableEvent, isIgnoredDocument, readSelection } from './selection';
 import { QriwUi } from './ui';
 
 const SETTLE_DELAY_MS = 120;
 const SELECTION_KEYS = new Set(['Home', 'End', 'PageUp', 'PageDown']);
+
+export interface ContentUiOptions {
+  client: TranslationClient;
+  targetLanguage?: string;
+}
 
 function isSelectionKey(event: KeyboardEvent): boolean {
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a') {
@@ -24,14 +32,17 @@ function sameRange(first: Range | null, second: Range): boolean {
   }
 }
 
-export function startContentUi(): void {
+export function startContentUi({
+  client,
+  targetLanguage = DEFAULT_TARGET_LANGUAGE,
+}: ContentUiOptions): void {
   const doc = document;
   if (isIgnoredDocument(doc)) return;
 
-  const ui = new QriwUi(doc);
   let settleTimer: number | null = null;
   let lastRange: Range | null = null;
   let mouseDownAt: { x: number; y: number } | null = null;
+  let activeRequest: AbortController | null = null;
 
   const cancelSettle = (): void => {
     if (settleTimer !== null) {
@@ -40,11 +51,55 @@ export function startContentUi(): void {
     }
   };
 
+  const cancelActiveRequest = (): void => {
+    activeRequest?.abort();
+    activeRequest = null;
+  };
+
+  const ui = new QriwUi(doc, {
+    onTranslate: (text) => {
+      void translateText(text);
+    },
+    onClose: cancelActiveRequest,
+  });
+
   const dismiss = (): void => {
     cancelSettle();
+    cancelActiveRequest();
     ui.hide();
     lastRange = null;
   };
+
+  async function translateText(text: string): Promise<void> {
+    cancelActiveRequest();
+    const controller = new AbortController();
+    activeRequest = controller;
+    ui.showLoading();
+
+    try {
+      const result = await client.translate(
+        { text, source: 'auto', target: targetLanguage },
+        controller.signal,
+      );
+      if (activeRequest !== controller || controller.signal.aborted) return;
+      ui.showTranslation(result);
+    } catch (error) {
+      if (activeRequest !== controller || controller.signal.aborted || isAbortError(error)) {
+        return;
+      }
+
+      const translationError = toTranslationError(error);
+      if (translationError.code === 'empty-text') {
+        dismiss();
+        return;
+      }
+      ui.showError(translationError);
+    } finally {
+      if (activeRequest === controller) {
+        activeRequest = null;
+      }
+    }
+  }
 
   const refresh = (): void => {
     settleTimer = null;

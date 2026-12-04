@@ -1,5 +1,7 @@
 import { defineContentScript } from '#imports';
+import { browser } from 'wxt/browser';
 import { startContentUi } from '../src/content/app';
+import { createTranslationClient } from '../src/translation/messaging';
 
 export default defineContentScript({
   matches: ['<all_urls>'],
@@ -8,6 +10,9 @@ export default defineContentScript({
   matchOriginAsFallback: true,
   runAt: 'document_idle',
   main() {
-    startContentUi();
+    const client = createTranslationClient({
+      sendMessage: (message) => browser.runtime.sendMessage(message),
+    });
+    startContentUi({ client });
   },
 });

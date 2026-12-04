@@ -193,6 +193,64 @@ export const qriwStyles = `
   white-space: pre-wrap;
 }
 
+.qriw-result {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #e5e7eb;
+}
+
+.qriw-status,
+.qriw-detected {
+  margin: 0;
+  color: #6b7280;
+  font-size: 12px;
+}
+
+.qriw-translation {
+  margin: 0;
+  color: #111827;
+  font-size: 15px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.qriw-error {
+  margin: 0;
+  color: #b91c1c;
+  font-size: 13px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.qriw-retry {
+  align-self: flex-start;
+  margin: 0;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: #0f766e;
+  color: #ffffff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.qriw-retry:hover {
+  background: #115e59;
+}
+
+.qriw-retry:focus-visible {
+  outline: 2px solid #0f766e;
+  outline-offset: 2px;
+}
+
 @media (prefers-color-scheme: dark) {
   .qriw-root {
     color: #f9fafb;
@@ -228,6 +286,36 @@ export const qriwStyles = `
 
   .qriw-source {
     color: #f9fafb;
+  }
+
+  .qriw-result {
+    border-top-color: #374151;
+  }
+
+  .qriw-status,
+  .qriw-detected {
+    color: #9ca3af;
+  }
+
+  .qriw-translation {
+    color: #f9fafb;
+  }
+
+  .qriw-error {
+    color: #fca5a5;
+  }
+
+  .qriw-retry {
+    background: #2dd4bf;
+    color: #042f2e;
+  }
+
+  .qriw-retry:hover {
+    background: #5eead4;
+  }
+
+  .qriw-retry:focus-visible {
+    outline-color: #2dd4bf;
   }
 
   .qriw-icon:focus-visible {
