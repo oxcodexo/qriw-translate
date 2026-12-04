@@ -41,6 +41,10 @@ describe('language catalog', () => {
     expect(searchLanguages('العربية').map((language) => language.code)).toEqual(['ar']);
   });
 
+  it('does not match language codes', () => {
+    expect(searchLanguages('tl')).toEqual([]);
+  });
+
   it('returns every language for an empty query', () => {
     expect(searchLanguages('   ')).toEqual(LANGUAGES);
   });

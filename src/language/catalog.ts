@@ -357,10 +357,6 @@ export function getLanguage(code: string): Language | null {
   return normalized ? (languageByCode.get(normalized) ?? null) : null;
 }
 
-export function isSupportedLanguage(code: string): boolean {
-  return normalizeLanguageCode(code) !== null;
-}
-
 function fold(value: string): string {
   return value
     .normalize('NFD')
@@ -369,8 +365,8 @@ function fold(value: string): string {
 }
 
 /**
- * Searches English names, native names, and codes. The empty query returns the
- * full catalog in display order.
+ * Searches English and native names. The empty query returns the full catalog
+ * in display order.
  */
 export function searchLanguages(query: string): readonly Language[] {
   const needle = fold(query.trim());
@@ -378,8 +374,6 @@ export function searchLanguages(query: string): readonly Language[] {
 
   return LANGUAGES.filter(
     (language) =>
-      fold(language.englishName).includes(needle) ||
-      fold(language.nativeName).includes(needle) ||
-      language.code.toLowerCase().includes(needle),
+      fold(language.englishName).includes(needle) || fold(language.nativeName).includes(needle),
   );
 }

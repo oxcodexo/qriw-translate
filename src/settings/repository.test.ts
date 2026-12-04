@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { createSettingsRepository, SETTINGS_STORAGE_KEYS, SETTINGS_VERSION } from './repository';
+import { createSettingsRepository } from './repository';
 import type { Settings, SettingsStorageArea } from './types';
+
+const STORAGE_KEYS = {
+  sync: 'qriw:settings',
+  local: 'qriw:local-settings',
+  syncFallback: 'qriw:settings-fallback',
+  syncFallbackActive: 'qriw:settings-fallback-active',
+} as const;
+
+const SCHEMA_VERSION = 1;
 
 const DEFAULT_SETTINGS: Settings = {
   primaryLanguage: 'en',
@@ -47,8 +56,8 @@ function createStorage(
 
 function syncPayload(values: Record<string, unknown>): Record<string, unknown> {
   return {
-    [SETTINGS_STORAGE_KEYS.sync]: {
-      version: SETTINGS_VERSION,
+    [STORAGE_KEYS.sync]: {
+      version: SCHEMA_VERSION,
       ...values,
     },
   };
@@ -56,8 +65,8 @@ function syncPayload(values: Record<string, unknown>): Record<string, unknown> {
 
 function localPayload(values: Record<string, unknown>): Record<string, unknown> {
   return {
-    [SETTINGS_STORAGE_KEYS.local]: {
-      version: SETTINGS_VERSION,
+    [STORAGE_KEYS.local]: {
+      version: SCHEMA_VERSION,
       ...values,
     },
   };
@@ -65,8 +74,8 @@ function localPayload(values: Record<string, unknown>): Record<string, unknown> 
 
 function fallbackPayload(values: Record<string, unknown>): Record<string, unknown> {
   return {
-    [SETTINGS_STORAGE_KEYS.syncFallback]: {
-      version: SETTINGS_VERSION,
+    [STORAGE_KEYS.syncFallback]: {
+      version: SCHEMA_VERSION,
       ...values,
     },
   };
@@ -111,12 +120,12 @@ describe('settings repository', () => {
 
     await repository.save({ primaryLanguage: 'de' });
 
-    expect(storage.sync.data[SETTINGS_STORAGE_KEYS.sync]).toMatchObject({
-      version: SETTINGS_VERSION,
+    expect(storage.sync.data[STORAGE_KEYS.sync]).toMatchObject({
+      version: SCHEMA_VERSION,
       primaryLanguage: 'de',
     });
-    expect(storage.local.data[SETTINGS_STORAGE_KEYS.local]).toMatchObject({
-      version: SETTINGS_VERSION,
+    expect(storage.local.data[STORAGE_KEYS.local]).toMatchObject({
+      version: SCHEMA_VERSION,
     });
   });
 
@@ -160,16 +169,16 @@ describe('settings repository', () => {
   it('falls back to defaults when the stored schema version is unknown', async () => {
     const storage = createStorage(
       {
-        [SETTINGS_STORAGE_KEYS.sync]: {
-          version: SETTINGS_VERSION + 1,
+        [STORAGE_KEYS.sync]: {
+          version: SCHEMA_VERSION + 1,
           primaryLanguage: 'fr',
           selectionMode: 'immediate',
           showSameLanguageIcon: true,
         },
       },
       {
-        [SETTINGS_STORAGE_KEYS.local]: {
-          version: SETTINGS_VERSION + 1,
+        [STORAGE_KEYS.local]: {
+          version: SCHEMA_VERSION + 1,
           excludedSites: ['example.com'],
           welcomeDismissed: true,
         },
@@ -177,6 +186,43 @@ describe('settings repository', () => {
     );
 
     await expect(createSettingsRepository(storage).load()).resolves.toEqual(DEFAULT_SETTINGS);
+  });
+
+  it('uses defaults when sync holds an unknown schema version and a fallback exists', async () => {
+    const storage = createStorage(
+      {
+        [STORAGE_KEYS.sync]: {
+          version: SCHEMA_VERSION + 1,
+          primaryLanguage: 'fr',
+          selectionMode: 'immediate',
+          showSameLanguageIcon: true,
+        },
+      },
+      fallbackPayload({
+        primaryLanguage: 'de',
+        selectionMode: 'immediate',
+        showSameLanguageIcon: true,
+      }),
+    );
+
+    await expect(createSettingsRepository(storage).load()).resolves.toEqual(DEFAULT_SETTINGS);
+  });
+
+  it('uses the local fallback when sync storage is empty', async () => {
+    const storage = createStorage(
+      {},
+      fallbackPayload({
+        primaryLanguage: 'de',
+        selectionMode: 'immediate',
+        showSameLanguageIcon: true,
+      }),
+    );
+
+    await expect(createSettingsRepository(storage).load()).resolves.toMatchObject({
+      primaryLanguage: 'de',
+      selectionMode: 'immediate',
+      showSameLanguageIcon: true,
+    });
   });
 
   it('uses the local fallback when sync storage cannot be read', async () => {
@@ -233,6 +279,20 @@ describe('settings repository', () => {
     });
   });
 
+  it('returns to sync storage after a later save succeeds', async () => {
+    const storage = createStorage();
+    const repository = createSettingsRepository(storage);
+    storage.sync.failSet = new Error('sync unavailable');
+    await repository.save({ primaryLanguage: 'de' });
+    expect(storage.local.data[STORAGE_KEYS.syncFallbackActive]).toBe(true);
+
+    storage.sync.failSet = null;
+    await repository.save({ primaryLanguage: 'fr' });
+
+    expect(storage.local.data[STORAGE_KEYS.syncFallbackActive]).toBe(false);
+    expect(storage.sync.data[STORAGE_KEYS.sync]).toMatchObject({ primaryLanguage: 'fr' });
+  });
+
   it('stores excluded sites and the welcome flag locally only', async () => {
     const storage = createStorage();
     const repository = createSettingsRepository(storage);
@@ -246,10 +306,10 @@ describe('settings repository', () => {
     const syncWrites = storage.sync.writes.flatMap((write) => Object.keys(write));
     expect(syncWrites).not.toContain('excludedSites');
     expect(syncWrites).not.toContain('welcomeDismissed');
-    expect(storage.sync.data[SETTINGS_STORAGE_KEYS.sync]).not.toHaveProperty('excludedSites');
-    expect(storage.sync.data[SETTINGS_STORAGE_KEYS.sync]).not.toHaveProperty('welcomeDismissed');
+    expect(storage.sync.data[STORAGE_KEYS.sync]).not.toHaveProperty('excludedSites');
+    expect(storage.sync.data[STORAGE_KEYS.sync]).not.toHaveProperty('welcomeDismissed');
 
-    expect(storage.local.data[SETTINGS_STORAGE_KEYS.local]).toMatchObject({
+    expect(storage.local.data[STORAGE_KEYS.local]).toMatchObject({
       excludedSites: ['example.com'],
       welcomeDismissed: true,
     });

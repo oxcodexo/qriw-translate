@@ -1,14 +1,11 @@
-import { browser } from 'wxt/browser';
 import { createQriwMark } from '../../src/content/mark';
 import { getLanguage, LANGUAGES, searchLanguages, type Language } from '../../src/language/catalog';
-import { createSettingsRepository } from '../../src/settings/repository';
+import { createBrowserSettingsRepository } from '../../src/settings/browser';
+import { createDefaultSettings } from '../../src/settings/repository';
 import type { Settings } from '../../src/settings/types';
 import './style.css';
 
-const repository = createSettingsRepository({
-  sync: browser.storage.sync,
-  local: browser.storage.local,
-});
+const repository = createBrowserSettingsRepository();
 
 function requireElement<T extends Element>(selector: string): T {
   const element = document.querySelector<T>(selector);
@@ -24,14 +21,29 @@ const saveStatus = requireElement<HTMLElement>('#save-status');
 const brandMark = document.querySelector<HTMLElement>('.brand-mark');
 brandMark?.append(createQriwMark(document));
 
-let settings: Settings = {
-  primaryLanguage: 'en',
-  selectionMode: 'icon',
-  showSameLanguageIcon: false,
-  excludedSites: [],
-  welcomeDismissed: false,
-};
+let settings: Settings = createDefaultSettings();
 let statusTimer: number | undefined;
+
+function createLanguageNames(
+  language: Language,
+  englishClass: string,
+  nativeClass: string,
+): DocumentFragment {
+  const fragment = document.createDocumentFragment();
+
+  const english = document.createElement('span');
+  if (englishClass) english.className = englishClass;
+  english.textContent = language.englishName;
+
+  const native = document.createElement('span');
+  if (nativeClass) native.className = nativeClass;
+  native.lang = language.code;
+  native.dir = language.rtl ? 'rtl' : 'ltr';
+  native.textContent = language.nativeName;
+
+  fragment.append(english, native);
+  return fragment;
+}
 
 function updateSelectedLanguage(): void {
   const language = getLanguage(settings.primaryLanguage);
@@ -40,16 +52,7 @@ function updateSelectedLanguage(): void {
     return;
   }
 
-  const english = document.createElement('span');
-  english.textContent = language.englishName;
-
-  const native = document.createElement('span');
-  native.className = 'selected-native';
-  native.lang = language.code;
-  native.dir = language.rtl ? 'rtl' : 'ltr';
-  native.textContent = language.nativeName;
-
-  selectedLanguage.replaceChildren(english, native);
+  selectedLanguage.replaceChildren(createLanguageNames(language, '', 'selected-native'));
 }
 
 function createLanguageOption(language: Language): HTMLLabelElement {
@@ -67,18 +70,8 @@ function createLanguageOption(language: Language): HTMLLabelElement {
 
   const names = document.createElement('span');
   names.className = 'language-names';
+  names.append(createLanguageNames(language, 'language-english', 'language-native'));
 
-  const english = document.createElement('span');
-  english.className = 'language-english';
-  english.textContent = language.englishName;
-
-  const native = document.createElement('span');
-  native.className = 'language-native';
-  native.lang = language.code;
-  native.dir = language.rtl ? 'rtl' : 'ltr';
-  native.textContent = language.nativeName;
-
-  names.append(english, native);
   label.append(input, names);
   return label;
 }

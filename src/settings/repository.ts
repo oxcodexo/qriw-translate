@@ -1,4 +1,4 @@
-import { isSupportedLanguage, normalizeLanguageCode } from '../language/catalog';
+import { normalizeLanguageCode } from '../language/catalog';
 import { DEFAULT_TARGET_LANGUAGE } from '../language/display-name';
 import {
   SELECTION_MODES,
@@ -21,16 +21,9 @@ export const SETTINGS_STORAGE_KEYS = {
   syncFallbackActive: 'qriw:settings-fallback-active',
 } as const;
 
-interface SyncSettings {
-  primaryLanguage: string;
-  selectionMode: SelectionMode;
-  showSameLanguageIcon: boolean;
-}
+type SyncSettings = Pick<Settings, 'primaryLanguage' | 'selectionMode' | 'showSameLanguageIcon'>;
 
-interface LocalSettings {
-  excludedSites: string[];
-  welcomeDismissed: boolean;
-}
+type LocalSettings = Pick<Settings, 'excludedSites' | 'welcomeDismissed'>;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -83,7 +76,7 @@ function readLocalPayload(raw: unknown): Partial<LocalSettings> | null {
   return values;
 }
 
-function defaultSettings(): Settings {
+export function createDefaultSettings(): Settings {
   return {
     primaryLanguage: DEFAULT_TARGET_LANGUAGE,
     selectionMode: 'icon',
@@ -113,49 +106,74 @@ async function readValue(area: SettingsStorageArea, key: string): Promise<unknow
   return values[key];
 }
 
-export function createSettingsRepository(storage: SettingsStorage): SettingsRepository {
-  async function readSyncValues(): Promise<Partial<SyncSettings> | null> {
-    try {
-      return readSyncPayload(await readValue(storage.sync, SETTINGS_STORAGE_KEYS.sync));
-    } catch {
-      return null;
-    }
+type ReadOutcome<T> =
+  | { status: 'value'; value: T }
+  | { status: 'missing' }
+  | { status: 'invalid' }
+  | { status: 'error' };
+
+async function readParsed<T>(
+  area: SettingsStorageArea,
+  key: string,
+  parse: (raw: unknown) => T | null,
+): Promise<ReadOutcome<T>> {
+  let raw: unknown;
+  try {
+    raw = await readValue(area, key);
+  } catch {
+    return { status: 'error' };
   }
 
-  async function readFallbackValues(): Promise<Partial<SyncSettings> | null> {
-    try {
-      return readSyncPayload(await readValue(storage.local, SETTINGS_STORAGE_KEYS.syncFallback));
-    } catch {
-      return null;
-    }
+  if (raw === undefined) return { status: 'missing' };
+
+  try {
+    const value = parse(raw);
+    return value === null ? { status: 'invalid' } : { status: 'value', value };
+  } catch {
+    return { status: 'invalid' };
+  }
+}
+
+export function createSettingsRepository(storage: SettingsStorage): SettingsRepository {
+  async function readSyncValues(): Promise<ReadOutcome<Partial<SyncSettings>>> {
+    return readParsed(storage.sync, SETTINGS_STORAGE_KEYS.sync, readSyncPayload);
+  }
+
+  async function readFallbackValues(): Promise<ReadOutcome<Partial<SyncSettings>>> {
+    return readParsed(storage.local, SETTINGS_STORAGE_KEYS.syncFallback, readSyncPayload);
   }
 
   async function readFallbackActive(): Promise<boolean> {
-    try {
-      return (await readValue(storage.local, SETTINGS_STORAGE_KEYS.syncFallbackActive)) === true;
-    } catch {
-      return false;
-    }
+    const outcome = await readParsed(
+      storage.local,
+      SETTINGS_STORAGE_KEYS.syncFallbackActive,
+      (raw) => raw === true,
+    );
+    return outcome.status === 'value' && outcome.value;
   }
 
   async function readSyncSettings(preferFallback: boolean): Promise<Partial<SyncSettings>> {
-    if (preferFallback) {
+    if (!preferFallback) {
+      const sync = await readSyncValues();
+      if (sync.status === 'value') return sync.value;
+      // A missing sync area usually means sync is unavailable; an invalid
+      // payload means the schema is unknown and must fall back to defaults.
+      if (sync.status === 'invalid') return {};
+
       const fallback = await readFallbackValues();
-      if (fallback) return fallback;
-      return (await readSyncValues()) ?? {};
+      return fallback.status === 'value' ? fallback.value : {};
     }
 
+    const fallback = await readFallbackValues();
+    if (fallback.status === 'value') return fallback.value;
+
     const sync = await readSyncValues();
-    if (sync) return sync;
-    return (await readFallbackValues()) ?? {};
+    return sync.status === 'value' ? sync.value : {};
   }
 
   async function readLocalSettings(): Promise<Partial<LocalSettings>> {
-    try {
-      return readLocalPayload(await readValue(storage.local, SETTINGS_STORAGE_KEYS.local)) ?? {};
-    } catch {
-      return {};
-    }
+    const outcome = await readParsed(storage.local, SETTINGS_STORAGE_KEYS.local, readLocalPayload);
+    return outcome.status === 'value' ? outcome.value : {};
   }
 
   async function load(): Promise<Settings> {
@@ -166,7 +184,7 @@ export function createSettingsRepository(storage: SettingsStorage): SettingsRepo
     const syncValues = await readSyncSettings(preferFallback);
 
     return normalizeSettings({
-      ...defaultSettings(),
+      ...createDefaultSettings(),
       ...syncValues,
       ...localValues,
     });
@@ -227,12 +245,10 @@ export function createSettingsRepository(storage: SettingsStorage): SettingsRepo
     const current = await load();
     const requested = options.primaryLanguage;
     const primaryLanguage =
-      requested && isSupportedLanguage(requested)
-        ? (normalizeLanguageCode(requested) ?? DEFAULT_TARGET_LANGUAGE)
-        : DEFAULT_TARGET_LANGUAGE;
+      (requested ? normalizeLanguageCode(requested) : null) ?? DEFAULT_TARGET_LANGUAGE;
 
     const next = normalizeSettings({
-      ...defaultSettings(),
+      ...createDefaultSettings(),
       primaryLanguage,
       welcomeDismissed: current.welcomeDismissed,
     });
