@@ -86,7 +86,7 @@ export function startContentUi({ client, resolveTargetLanguage }: ContentUiOptio
 
       const result = await client.translate({ text, source: 'auto', target }, controller.signal);
       if (activeRequest !== controller || controller.signal.aborted) return;
-      ui.showTranslation(result);
+      ui.showTranslation(result, target);
     } catch (error) {
       if (activeRequest !== controller || controller.signal.aborted || isAbortError(error)) {
         return;
@@ -169,7 +169,7 @@ export function startContentUi({ client, resolveTargetLanguage }: ContentUiOptio
   };
 
   const onSelectionChange = (): void => {
-    if (!ui.isIconVisible) return;
+    if (!ui.isIconVisible || ui.ownsFocus()) return;
     const selection = doc.getSelection();
     if (
       !selection ||

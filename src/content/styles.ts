@@ -13,6 +13,17 @@ export const qriwStyles = `
 }
 
 .qriw-root {
+  --qriw-surface: #ffffff;
+  --qriw-text: #111827;
+  --qriw-muted: #6b7280;
+  --qriw-border: #e5e7eb;
+  --qriw-hover: #f3f4f6;
+  --qriw-accent: #0f766e;
+  --qriw-accent-strong: #115e59;
+  --qriw-accent-text: #ffffff;
+  --qriw-error: #b91c1c;
+  --qriw-focus: #0f766e;
+
   all: initial;
   position: fixed;
   inset: 0;
@@ -29,13 +40,17 @@ export const qriwStyles = `
     sans-serif;
   font-size: 14px;
   line-height: 1.45;
-  color: #111827;
+  color: var(--qriw-text);
 }
 
 .qriw-root *,
 .qriw-root *::before,
 .qriw-root *::after {
   box-sizing: border-box;
+}
+
+.qriw-root [hidden] {
+  display: none !important;
 }
 
 .qriw-icon {
@@ -73,7 +88,7 @@ export const qriwStyles = `
 }
 
 .qriw-icon:focus-visible {
-  outline: 2px solid #0f766e;
+  outline: 2px solid var(--qriw-focus);
   outline-offset: 2px;
 }
 
@@ -92,10 +107,10 @@ export const qriwStyles = `
   max-width: calc(100vw - 16px);
   max-height: 70vh;
   overflow: hidden;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--qriw-border);
   border-radius: 12px;
-  background: #ffffff;
-  color: #111827;
+  background: var(--qriw-surface);
+  color: var(--qriw-text);
   box-shadow:
     0 12px 32px rgba(0, 0, 0, 0.18),
     0 2px 8px rgba(0, 0, 0, 0.08);
@@ -129,12 +144,12 @@ export const qriwStyles = `
   justify-content: space-between;
   gap: 12px;
   padding: 10px 12px;
-  border-bottom: 1px solid #e5e7eb;
+  border-bottom: 1px solid var(--qriw-border);
 }
 
 .qriw-bubble-title {
   margin: 0;
-  color: #6b7280;
+  color: var(--qriw-muted);
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.02em;
@@ -151,7 +166,7 @@ export const qriwStyles = `
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: #6b7280;
+  color: var(--qriw-muted);
   font: inherit;
   font-size: 20px;
   line-height: 1;
@@ -161,12 +176,12 @@ export const qriwStyles = `
 }
 
 .qriw-close:hover {
-  background: #f3f4f6;
-  color: #111827;
+  background: var(--qriw-hover);
+  color: var(--qriw-text);
 }
 
 .qriw-close:focus-visible {
-  outline: 2px solid #0f766e;
+  outline: 2px solid var(--qriw-focus);
   outline-offset: 2px;
 }
 
@@ -178,16 +193,113 @@ export const qriwStyles = `
   overscroll-behavior: contain;
 }
 
-.qriw-source-label {
-  margin: 0 0 6px;
-  color: #6b7280;
+.qriw-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.qriw-section-label {
+  margin: 0;
+  color: var(--qriw-muted);
   font-size: 12px;
+  font-weight: 600;
+}
+
+.qriw-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  margin-left: auto;
+}
+
+.qriw-action {
+  margin: 0;
+  padding: 3px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--qriw-muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.qriw-action:hover {
+  background: var(--qriw-hover);
+  color: var(--qriw-text);
+}
+
+.qriw-action:focus-visible {
+  outline: 2px solid var(--qriw-focus);
+  outline-offset: 2px;
+}
+
+.qriw-copy-status {
+  color: var(--qriw-accent);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.qriw-copy-status:empty {
+  display: none;
+}
+
+.qriw-copy-status[data-state='error'] {
+  color: var(--qriw-error);
+  font-weight: 400;
 }
 
 .qriw-source {
   margin: 0;
-  color: #111827;
+  color: var(--qriw-text);
   font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.qriw-source-collapsed {
+  max-height: calc(4 * 1.45em);
+  overflow: hidden;
+}
+
+.qriw-show-more {
+  margin: 4px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--qriw-accent);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.qriw-show-more:hover {
+  text-decoration: underline;
+}
+
+.qriw-show-more:focus-visible {
+  outline: 2px solid var(--qriw-focus);
+  outline-offset: 2px;
+}
+
+.qriw-romanization {
+  margin: 4px 0 0;
+  color: var(--qriw-muted);
+  font-size: 12px;
+  font-style: italic;
   line-height: 1.45;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
@@ -196,22 +308,35 @@ export const qriwStyles = `
 .qriw-result {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
   margin-top: 12px;
   padding-top: 12px;
-  border-top: 1px solid #e5e7eb;
+  border-top: 1px solid var(--qriw-border);
 }
 
-.qriw-status,
-.qriw-detected {
+.qriw-status {
   margin: 0;
-  color: #6b7280;
+  color: var(--qriw-muted);
   font-size: 12px;
+}
+
+.qriw-language-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 6px;
+  margin: 0;
+  color: var(--qriw-muted);
+  font-size: 12px;
+}
+
+.qriw-language-arrow {
+  color: var(--qriw-muted);
 }
 
 .qriw-translation {
   margin: 0;
-  color: #111827;
+  color: var(--qriw-text);
   font-size: 15px;
   line-height: 1.5;
   overflow-wrap: anywhere;
@@ -220,7 +345,7 @@ export const qriwStyles = `
 
 .qriw-error {
   margin: 0;
-  color: #b91c1c;
+  color: var(--qriw-error);
   font-size: 13px;
   line-height: 1.45;
   overflow-wrap: anywhere;
@@ -232,8 +357,8 @@ export const qriwStyles = `
   padding: 6px 12px;
   border: 0;
   border-radius: 8px;
-  background: #0f766e;
-  color: #ffffff;
+  background: var(--qriw-accent);
+  color: var(--qriw-accent-text);
   font: inherit;
   font-size: 13px;
   font-weight: 600;
@@ -243,83 +368,102 @@ export const qriwStyles = `
 }
 
 .qriw-retry:hover {
-  background: #115e59;
+  background: var(--qriw-accent-strong);
 }
 
 .qriw-retry:focus-visible {
-  outline: 2px solid #0f766e;
+  outline: 2px solid var(--qriw-focus);
   outline-offset: 2px;
+}
+
+.qriw-dictionary {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--qriw-border);
+}
+
+.qriw-dictionary-title {
+  margin: 0;
+  color: var(--qriw-muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.qriw-dictionary-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.qriw-part-of-speech {
+  margin: 0;
+  color: var(--qriw-muted);
+  font-size: 12px;
+  font-style: italic;
+}
+
+.qriw-terms {
+  margin: 0;
+  color: var(--qriw-text);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.qriw-definitions {
+  margin: 0;
+  padding-inline-start: 18px;
+  color: var(--qriw-text);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.qriw-definitions li + li {
+  margin-top: 2px;
+}
+
+.qriw-bubble-footer {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--qriw-border);
+}
+
+.qriw-translate-link {
+  color: var(--qriw-accent);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.qriw-translate-link:hover {
+  text-decoration: underline;
+}
+
+.qriw-translate-link:focus-visible {
+  outline: 2px solid var(--qriw-focus);
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 
 @media (prefers-color-scheme: dark) {
   .qriw-root {
-    color: #f9fafb;
-  }
-
-  .qriw-bubble {
-    border-color: #374151;
-    background: #111827;
-    color: #f9fafb;
-  }
-
-  .qriw-bubble-header {
-    border-bottom-color: #374151;
-  }
-
-  .qriw-bubble-title,
-  .qriw-source-label {
-    color: #9ca3af;
-  }
-
-  .qriw-close {
-    color: #9ca3af;
-  }
-
-  .qriw-close:hover {
-    background: #1f2937;
-    color: #f9fafb;
-  }
-
-  .qriw-close:focus-visible {
-    outline-color: #2dd4bf;
-  }
-
-  .qriw-source {
-    color: #f9fafb;
-  }
-
-  .qriw-result {
-    border-top-color: #374151;
-  }
-
-  .qriw-status,
-  .qriw-detected {
-    color: #9ca3af;
-  }
-
-  .qriw-translation {
-    color: #f9fafb;
-  }
-
-  .qriw-error {
-    color: #fca5a5;
-  }
-
-  .qriw-retry {
-    background: #2dd4bf;
-    color: #042f2e;
-  }
-
-  .qriw-retry:hover {
-    background: #5eead4;
-  }
-
-  .qriw-retry:focus-visible {
-    outline-color: #2dd4bf;
-  }
-
-  .qriw-icon:focus-visible {
-    outline-color: #2dd4bf;
+    --qriw-surface: #111827;
+    --qriw-text: #f9fafb;
+    --qriw-muted: #9ca3af;
+    --qriw-border: #374151;
+    --qriw-hover: #1f2937;
+    --qriw-accent: #2dd4bf;
+    --qriw-accent-strong: #5eead4;
+    --qriw-accent-text: #042f2e;
+    --qriw-error: #fca5a5;
+    --qriw-focus: #2dd4bf;
   }
 }
 

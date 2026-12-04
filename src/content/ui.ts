@@ -2,16 +2,27 @@ import { clamp, placeBubble, VIEWPORT_MARGIN } from '../geometry/placement';
 import { languageDisplayName } from '../language/display-name';
 import { canRetryTranslation, type TranslationError } from '../translation/errors';
 import type { TranslationResult } from '../translation/types';
+import { copyText } from './clipboard';
 import { createQriwMark } from './mark';
+import { buildDictionaryEntries, googleTranslateUrl } from './result';
 import type { SelectionEndpoint } from './selection';
+import { selectVoice } from './speech';
 import { qriwStyles } from './styles';
 
 const ICON_SIZE = 24;
 const ICON_OFFSET = 6;
+const COPY_FEEDBACK_MS = 1500;
+const COPY_ERROR_MS = 4000;
 
 export interface QriwUiHandlers {
   onTranslate(text: string): void;
   onClose(): void;
+}
+
+interface ListenButton {
+  button: HTMLButtonElement;
+  getLanguage(): string;
+  source: boolean;
 }
 
 export class QriwUi {
@@ -22,7 +33,19 @@ export class QriwUi {
   private icon: HTMLButtonElement | null = null;
   private bubble: HTMLElement | null = null;
   private result: HTMLElement | null = null;
+  private source: HTMLParagraphElement | null = null;
+  private sourceRomanization: HTMLParagraphElement | null = null;
+  private showMore: HTMLButtonElement | null = null;
+  private footer: HTMLElement | null = null;
+  private translateLink: HTMLAnchorElement | null = null;
   private selectedText = '';
+  private sourceLanguage = '';
+  private targetLanguage = '';
+  private translationText = '';
+  private sourceExpanded = false;
+  private listenButtons: ListenButton[] = [];
+  private voicesChangedHandler: (() => void) | null = null;
+  private copyTimers = new Map<HTMLElement, number>();
 
   constructor(doc: Document, handlers: QriwUiHandlers) {
     this.doc = doc;
@@ -39,6 +62,11 @@ export class QriwUi {
 
   ownsEvent(event: Event): boolean {
     return this.host !== null && event.composedPath().includes(this.host);
+  }
+
+  ownsFocus(): boolean {
+    const active = this.doc.activeElement;
+    return this.host !== null && active !== null && this.host.contains(active);
   }
 
   showIcon(text: string, endpoint: SelectionEndpoint): void {
@@ -87,14 +115,19 @@ export class QriwUi {
     bubble.style.visibility = 'hidden';
     root.append(bubble);
     this.bubble = bubble;
+    this.sourceExpanded = false;
+    this.updateSourceCollapse();
+    this.attachSpeech();
     this.showLoading();
     bubble.style.visibility = '';
+    this.positionBubble();
   }
 
   showLoading(): void {
     const result = this.result;
     if (!result) return;
 
+    this.resetTranslation();
     const status = this.doc.createElement('p');
     status.className = 'qriw-status';
     status.setAttribute('role', 'status');
@@ -104,32 +137,43 @@ export class QriwUi {
     this.positionBubble();
   }
 
-  showTranslation(translation: TranslationResult): void {
+  showTranslation(translation: TranslationResult, targetLanguage: string): void {
     const result = this.result;
     if (!result) return;
 
-    const children: HTMLElement[] = [];
-    if (translation.detectedSource) {
-      const detected = this.doc.createElement('p');
-      detected.className = 'qriw-detected';
-      detected.textContent = `Detected: ${languageDisplayName(translation.detectedSource)}`;
-      children.push(detected);
-    }
+    this.resetTranslation();
+    this.sourceLanguage = translation.detectedSource;
+    this.targetLanguage = targetLanguage;
+    this.translationText = translation.translation;
 
-    const text = this.doc.createElement('p');
-    text.className = 'qriw-translation';
-    text.setAttribute('dir', 'auto');
-    text.textContent = translation.translation;
-    children.push(text);
+    if (this.source) {
+      if (translation.detectedSource) {
+        this.source.lang = translation.detectedSource;
+      } else {
+        this.source.removeAttribute('lang');
+      }
+    }
+    this.updateSourceRomanization(translation.sourceRomanization);
+    this.updateTranslateLink();
+
+    const children: HTMLElement[] = [
+      this.createLanguageRow(translation.detectedSource, targetLanguage),
+      this.createTranslationSection(translation),
+    ];
+    const dictionary = this.createDictionary(translation);
+    if (dictionary) children.push(dictionary);
 
     result.replaceChildren(...children);
     result.removeAttribute('aria-busy');
+    this.refreshListenButtons();
     this.positionBubble();
   }
 
   showError(error: TranslationError): void {
     const result = this.result;
     if (!result) return;
+
+    this.resetTranslation();
 
     const message = this.doc.createElement('p');
     message.className = 'qriw-error';
@@ -151,9 +195,22 @@ export class QriwUi {
 
   closeBubble(): void {
     if (!this.bubble) return;
+
+    this.stopSpeech();
+    this.clearCopyTimers();
     this.bubble.remove();
     this.bubble = null;
     this.result = null;
+    this.source = null;
+    this.sourceRomanization = null;
+    this.showMore = null;
+    this.footer = null;
+    this.translateLink = null;
+    this.sourceLanguage = '';
+    this.targetLanguage = '';
+    this.translationText = '';
+    this.sourceExpanded = false;
+    this.listenButtons = [];
     this.handlers.onClose();
   }
 
@@ -164,6 +221,302 @@ export class QriwUi {
     this.root = null;
     this.icon = null;
     this.selectedText = '';
+  }
+
+  private resetTranslation(): void {
+    this.sourceLanguage = '';
+    this.targetLanguage = '';
+    this.translationText = '';
+    this.source?.removeAttribute('lang');
+    if (this.sourceRomanization) {
+      this.sourceRomanization.textContent = '';
+      this.sourceRomanization.hidden = true;
+    }
+    if (this.footer) this.footer.hidden = true;
+    this.translateLink?.removeAttribute('href');
+    this.listenButtons = this.listenButtons.filter((listen) => listen.source);
+    this.refreshListenButtons();
+  }
+
+  private updateSourceRomanization(text: string | undefined): void {
+    const romanization = this.sourceRomanization;
+    if (!romanization) return;
+    romanization.textContent = text ?? '';
+    romanization.hidden = !text;
+  }
+
+  private updateTranslateLink(): void {
+    const footer = this.footer;
+    const link = this.translateLink;
+    if (!footer || !link || !this.targetLanguage) return;
+    link.href = googleTranslateUrl(this.selectedText, this.sourceLanguage, this.targetLanguage);
+    footer.hidden = false;
+  }
+
+  private createLanguageRow(detectedSource: string, targetLanguage: string): HTMLElement {
+    const row = this.doc.createElement('p');
+    row.className = 'qriw-language-row';
+
+    const detected = languageDisplayName(detectedSource);
+    const target = languageDisplayName(targetLanguage) || targetLanguage;
+    if (detected) {
+      const source = this.doc.createElement('span');
+      source.className = 'qriw-language-source';
+      source.textContent = `Detected: ${detected}`;
+
+      const arrow = this.doc.createElement('span');
+      arrow.className = 'qriw-language-arrow';
+      arrow.setAttribute('aria-hidden', 'true');
+      arrow.textContent = '→';
+
+      row.append(source, arrow);
+    }
+
+    const targetName = this.doc.createElement('span');
+    targetName.className = 'qriw-language-target';
+    targetName.textContent = detected ? target : `Target: ${target}`;
+    row.append(targetName);
+
+    row.setAttribute(
+      'aria-label',
+      detected ? `Detected source: ${detected}. Target: ${target}.` : `Target: ${target}.`,
+    );
+    return row;
+  }
+
+  private createTranslationSection(translation: TranslationResult): HTMLElement {
+    const section = this.doc.createElement('section');
+    section.className = 'qriw-translation-section';
+
+    const header = this.createSectionHeader('Translation');
+    this.addCopyAction(header.actions, 'Copy translation', () => this.translationText);
+    this.addListenAction(
+      header.actions,
+      'Listen to translation',
+      () => this.translationText,
+      () => this.targetLanguage,
+    );
+
+    const text = this.doc.createElement('p');
+    text.className = 'qriw-translation';
+    text.setAttribute('dir', 'auto');
+    if (this.targetLanguage) text.lang = this.targetLanguage;
+    text.textContent = translation.translation;
+
+    section.append(header.header, text);
+    if (translation.targetRomanization) {
+      section.append(this.createRomanization(translation.targetRomanization));
+    }
+    return section;
+  }
+
+  private createDictionary(translation: TranslationResult): HTMLElement | null {
+    const entries = buildDictionaryEntries(translation.dictionary, translation.definitions);
+    if (entries.length === 0) return null;
+
+    const section = this.doc.createElement('section');
+    section.className = 'qriw-dictionary';
+    section.setAttribute('aria-label', 'Dictionary');
+
+    const title = this.doc.createElement('h3');
+    title.className = 'qriw-dictionary-title';
+    title.textContent = 'Dictionary';
+    section.append(title);
+
+    for (const entry of entries) {
+      const group = this.doc.createElement('div');
+      group.className = 'qriw-dictionary-entry';
+
+      const partOfSpeech = this.doc.createElement('p');
+      partOfSpeech.className = 'qriw-part-of-speech';
+      partOfSpeech.textContent = entry.partOfSpeech;
+      group.append(partOfSpeech);
+
+      if (entry.terms.length > 0) {
+        const terms = this.doc.createElement('p');
+        terms.className = 'qriw-terms';
+        terms.setAttribute('dir', 'auto');
+        terms.textContent = entry.terms.join(' · ');
+        group.append(terms);
+      }
+
+      if (entry.definitions.length > 0) {
+        const definitions = this.doc.createElement('ol');
+        definitions.className = 'qriw-definitions';
+        definitions.setAttribute('dir', 'auto');
+        for (const definition of entry.definitions) {
+          const item = this.doc.createElement('li');
+          item.textContent = definition;
+          definitions.append(item);
+        }
+        group.append(definitions);
+      }
+
+      section.append(group);
+    }
+
+    return section;
+  }
+
+  private createSectionHeader(label: string): { header: HTMLElement; actions: HTMLElement } {
+    const header = this.doc.createElement('div');
+    header.className = 'qriw-section-header';
+
+    const text = this.doc.createElement('p');
+    text.className = 'qriw-section-label';
+    text.textContent = label;
+
+    const actions = this.doc.createElement('div');
+    actions.className = 'qriw-actions';
+
+    header.append(text, actions);
+    return { header, actions };
+  }
+
+  private addCopyAction(actions: HTMLElement, label: string, getText: () => string): void {
+    const status = this.doc.createElement('span');
+    status.className = 'qriw-copy-status';
+    status.setAttribute('role', 'status');
+
+    const button = this.doc.createElement('button');
+    button.type = 'button';
+    button.className = 'qriw-action';
+    button.textContent = 'Copy';
+    button.setAttribute('aria-label', label);
+    button.addEventListener('click', () => {
+      void this.copy(status, getText());
+    });
+
+    actions.append(status, button);
+  }
+
+  private addListenAction(
+    actions: HTMLElement,
+    label: string,
+    getText: () => string,
+    getLanguage: () => string,
+    source = false,
+  ): void {
+    const button = this.doc.createElement('button');
+    button.type = 'button';
+    button.className = 'qriw-action qriw-listen';
+    button.textContent = 'Listen';
+    button.setAttribute('aria-label', label);
+    button.hidden = true;
+    button.addEventListener('click', () => {
+      this.speak(getText(), getLanguage());
+    });
+
+    this.listenButtons.push({ button, getLanguage, source });
+    actions.append(button);
+  }
+
+  private createRomanization(text: string): HTMLParagraphElement {
+    const romanization = this.doc.createElement('p');
+    romanization.className = 'qriw-romanization';
+    romanization.setAttribute('dir', 'auto');
+    romanization.textContent = text;
+    return romanization;
+  }
+
+  private async copy(status: HTMLElement, text: string): Promise<void> {
+    const copied = await copyText(this.doc, text, this.root ?? undefined);
+    if (!this.bubble) return;
+    this.showCopyFeedback(status, copied ? 'Copied' : "Couldn't copy", !copied);
+  }
+
+  private showCopyFeedback(status: HTMLElement, message: string, isError: boolean): void {
+    const view = this.doc.defaultView;
+    const existing = this.copyTimers.get(status);
+    if (existing !== undefined) view?.clearTimeout(existing);
+
+    status.textContent = message;
+    status.dataset.state = isError ? 'error' : 'copied';
+
+    const timer = view?.setTimeout(
+      () => {
+        status.textContent = '';
+        delete status.dataset.state;
+        this.copyTimers.delete(status);
+      },
+      isError ? COPY_ERROR_MS : COPY_FEEDBACK_MS,
+    );
+    if (timer !== undefined) this.copyTimers.set(status, timer);
+  }
+
+  private clearCopyTimers(): void {
+    const view = this.doc.defaultView;
+    for (const timer of this.copyTimers.values()) view?.clearTimeout(timer);
+    this.copyTimers.clear();
+  }
+
+  private attachSpeech(): void {
+    const synthesis = this.doc.defaultView?.speechSynthesis;
+    if (!synthesis || this.voicesChangedHandler) return;
+
+    this.voicesChangedHandler = () => this.refreshListenButtons();
+    synthesis.addEventListener('voiceschanged', this.voicesChangedHandler);
+    synthesis.getVoices();
+    this.refreshListenButtons();
+  }
+
+  private refreshListenButtons(): void {
+    const supported = typeof SpeechSynthesisUtterance !== 'undefined';
+    const voices = this.doc.defaultView?.speechSynthesis?.getVoices() ?? [];
+    for (const { button, getLanguage } of this.listenButtons) {
+      button.hidden = !supported || selectVoice(voices, getLanguage()) === null;
+    }
+  }
+
+  private speak(text: string, language: string): void {
+    if (!text) return;
+
+    const synthesis = this.doc.defaultView?.speechSynthesis;
+    if (!synthesis || typeof SpeechSynthesisUtterance === 'undefined') return;
+
+    const voice = selectVoice(synthesis.getVoices(), language);
+    if (!voice) return;
+
+    synthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.voice = voice;
+    utterance.lang = language || voice.lang;
+    synthesis.speak(utterance);
+  }
+
+  private stopSpeech(): void {
+    const synthesis = this.doc.defaultView?.speechSynthesis;
+    synthesis?.cancel();
+    if (synthesis && this.voicesChangedHandler) {
+      synthesis.removeEventListener('voiceschanged', this.voicesChangedHandler);
+    }
+    this.voicesChangedHandler = null;
+  }
+
+  private updateSourceCollapse(): void {
+    const source = this.source;
+    const button = this.showMore;
+    if (!source || !button) return;
+
+    if (this.sourceExpanded) {
+      source.classList.remove('qriw-source-collapsed');
+      button.hidden = false;
+      button.textContent = 'Show less';
+      button.setAttribute('aria-expanded', 'true');
+      return;
+    }
+
+    source.classList.add('qriw-source-collapsed');
+    const overflows = source.scrollHeight > source.clientHeight + 1;
+    if (overflows) {
+      button.hidden = false;
+      button.textContent = 'Show more';
+      button.setAttribute('aria-expanded', 'false');
+    } else {
+      source.classList.remove('qriw-source-collapsed');
+      button.hidden = true;
+      button.setAttribute('aria-expanded', 'false');
+    }
   }
 
   private ensureRoot(): HTMLElement {
@@ -213,6 +566,8 @@ export class QriwUi {
   }
 
   private createBubble(): HTMLElement {
+    this.listenButtons = [];
+
     const bubble = this.doc.createElement('div');
     bubble.className = 'qriw-bubble';
     bubble.setAttribute('role', 'dialog');
@@ -238,23 +593,67 @@ export class QriwUi {
     const body = this.doc.createElement('div');
     body.className = 'qriw-bubble-body';
 
-    const sourceLabel = this.doc.createElement('p');
-    sourceLabel.className = 'qriw-source-label';
-    sourceLabel.textContent = 'Selected text';
+    const sourceSection = this.doc.createElement('section');
+    sourceSection.className = 'qriw-source-section';
+    const sourceHeader = this.createSectionHeader('Selected text');
+    this.addCopyAction(sourceHeader.actions, 'Copy source', () => this.selectedText);
+    this.addListenAction(
+      sourceHeader.actions,
+      'Listen to source',
+      () => this.selectedText,
+      () => this.sourceLanguage,
+      true,
+    );
 
     const source = this.doc.createElement('p');
     source.className = 'qriw-source';
     source.setAttribute('dir', 'auto');
     source.textContent = this.selectedText;
 
+    const showMore = this.doc.createElement('button');
+    showMore.type = 'button';
+    showMore.className = 'qriw-show-more';
+    showMore.textContent = 'Show more';
+    showMore.setAttribute('aria-expanded', 'false');
+    showMore.hidden = true;
+    showMore.addEventListener('click', () => {
+      this.sourceExpanded = !this.sourceExpanded;
+      this.updateSourceCollapse();
+      this.positionBubble();
+    });
+
+    const sourceRomanization = this.doc.createElement('p');
+    sourceRomanization.className = 'qriw-romanization';
+    sourceRomanization.setAttribute('dir', 'auto');
+    sourceRomanization.hidden = true;
+
+    sourceSection.append(sourceHeader.header, source, showMore, sourceRomanization);
+
     const result = this.doc.createElement('div');
     result.className = 'qriw-result';
     result.setAttribute('aria-live', 'polite');
 
+    const footer = this.doc.createElement('div');
+    footer.className = 'qriw-bubble-footer';
+    footer.hidden = true;
+
+    const translateLink = this.doc.createElement('a');
+    translateLink.className = 'qriw-translate-link';
+    translateLink.textContent = 'Open in Google Translate';
+    translateLink.target = '_blank';
+    translateLink.rel = 'noopener noreferrer';
+    footer.append(translateLink);
+
+    body.append(sourceSection, result);
+    bubble.append(header, body, footer);
     header.append(title, close);
-    body.append(sourceLabel, source, result);
-    bubble.append(header, body);
+
     this.result = result;
+    this.source = source;
+    this.sourceRomanization = sourceRomanization;
+    this.showMore = showMore;
+    this.footer = footer;
+    this.translateLink = translateLink;
     return bubble;
   }
 
