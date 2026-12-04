@@ -10,6 +10,7 @@ const SELECTION_KEYS = new Set(['Home', 'End', 'PageUp', 'PageDown']);
 export interface ContentUiOptions {
   client: TranslationClient;
   targetLanguage?: string;
+  resolveTargetLanguage?: () => Promise<string>;
 }
 
 function isSelectionKey(event: KeyboardEvent): boolean {
@@ -35,6 +36,7 @@ function sameRange(first: Range | null, second: Range): boolean {
 export function startContentUi({
   client,
   targetLanguage = DEFAULT_TARGET_LANGUAGE,
+  resolveTargetLanguage,
 }: ContentUiOptions): void {
   const doc = document;
   if (isIgnoredDocument(doc)) return;
@@ -77,10 +79,10 @@ export function startContentUi({
     ui.showLoading();
 
     try {
-      const result = await client.translate(
-        { text, source: 'auto', target: targetLanguage },
-        controller.signal,
-      );
+      const target = resolveTargetLanguage ? await resolveTargetLanguage() : targetLanguage;
+      if (activeRequest !== controller || controller.signal.aborted) return;
+
+      const result = await client.translate({ text, source: 'auto', target }, controller.signal);
       if (activeRequest !== controller || controller.signal.aborted) return;
       ui.showTranslation(result);
     } catch (error) {

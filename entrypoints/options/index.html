@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Qriw Translate options</title>
+  </head>
+  <body>
+    <main class="page">
+      <header class="page-header">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <div>
+            <h1>Qriw Translate</h1>
+            <p>Translate selected text without leaving the page.</p>
+          </div>
+        </div>
+      </header>
+
+      <section class="panel" aria-labelledby="language-heading">
+        <h2 id="language-heading">Primary language</h2>
+        <p id="language-description" class="hint">
+          Translations use this language by default. You can override it for a single bubble.
+        </p>
+
+        <p class="selected-language">
+          <span class="selected-label">Current</span>
+          <span id="selected-language" class="selected-value">Loading…</span>
+        </p>
+
+        <div class="field">
+          <label for="language-search">Search languages</label>
+          <input
+            id="language-search"
+            type="search"
+            placeholder="English or native name"
+            autocomplete="off"
+            spellcheck="false"
+            aria-describedby="language-description language-count"
+          />
+        </div>
+
+        <p id="language-count" class="hint" aria-live="polite"></p>
+
+        <div
+          id="language-list"
+          class="language-list"
+          role="radiogroup"
+          aria-labelledby="language-heading"
+        ></div>
+
+        <p id="save-status" class="save-status" role="status" aria-live="polite"></p>
+      </section>
+    </main>
+
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

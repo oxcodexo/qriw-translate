@@ -1,3 +1,4 @@
+import { getLanguage } from './catalog';
 import { baseLanguageCode } from './code';
 
 const displayNames = new Intl.DisplayNames(['en'], {
@@ -8,11 +9,13 @@ const displayNames = new Intl.DisplayNames(['en'], {
 export const DEFAULT_TARGET_LANGUAGE = 'en';
 
 /**
- * The English name for a language code. The bundled language catalog will
- * become the UI source of truth; this helper keeps provider messages readable
- * until it exists.
+ * The English name for a language code. The bundled catalog is the UI source
+ * of truth; Intl remains a fallback for codes the catalog does not know.
  */
 export function languageDisplayName(code: string): string {
+  const language = getLanguage(code);
+  if (language) return language.englishName;
+
   const normalized = baseLanguageCode(code);
   if (!normalized) return '';
   try {
