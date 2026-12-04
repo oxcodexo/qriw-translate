@@ -17,21 +17,22 @@ pnpm install
 
 ## Commands
 
-| Command              | What it does                                               |
-| -------------------- | ---------------------------------------------------------- |
-| `pnpm dev`           | Run the Chrome development build with hot reload           |
-| `pnpm dev:firefox`   | Run the Firefox development build with hot reload          |
-| `pnpm typecheck`     | Type-check with strict TypeScript                          |
-| `pnpm test`          | Run the Vitest suite once                                  |
-| `pnpm test:watch`    | Run Vitest in watch mode                                   |
-| `pnpm lint`          | Run ESLint                                                 |
-| `pnpm format:check`  | Check formatting with Prettier                             |
-| `pnpm check`         | Typecheck, test, lint, and check formatting                |
-| `pnpm build:firefox` | Build the Firefox MV2 extension into `.output/firefox-mv2` |
-| `pnpm build:chrome`  | Build the Chrome MV3 extension into `.output/chrome-mv3`   |
-| `pnpm build`         | Build both browser targets                                 |
-| `pnpm zip:firefox`   | Package the Firefox MV2 build                              |
-| `pnpm zip:chrome`    | Package the Chrome MV3 build                               |
+| Command                | What it does                                               |
+| ---------------------- | ---------------------------------------------------------- |
+| `pnpm dev`             | Run the Chrome development build with hot reload           |
+| `pnpm dev:firefox`     | Run the Firefox development build with hot reload          |
+| `pnpm typecheck`       | Type-check with strict TypeScript                          |
+| `pnpm test`            | Run the Vitest suite once                                  |
+| `pnpm test:watch`      | Run Vitest in watch mode                                   |
+| `pnpm lint`            | Run ESLint                                                 |
+| `pnpm format:check`    | Check formatting with Prettier                             |
+| `pnpm check`           | Typecheck, test, lint, and check formatting                |
+| `pnpm build:firefox`   | Build the Firefox MV2 extension into `.output/firefox-mv2` |
+| `pnpm package:firefox` | Build Firefox MV2 and create `.output/qriw-firefox.xpi`    |
+| `pnpm build:chrome`    | Build the Chrome MV3 extension into `.output/chrome-mv3`   |
+| `pnpm build`           | Build both browser targets                                 |
+| `pnpm zip:firefox`     | Package the Firefox MV2 build with sources                 |
+| `pnpm zip:chrome`      | Package the Chrome MV3 build                               |
 
 ## Load a temporary build
 
@@ -49,11 +50,10 @@ Temporary add-ons are removed when the browser restarts; repeat these steps afte
 A Flatpak browser cannot read the rest of the build directory when you select `manifest.json`; the content script then fails with `Unable to load script` and no icon appears. Load a packaged archive instead:
 
 ```sh
-pnpm zip:firefox
-cp .output/qriw-translate-0.1.0-firefox.zip .output/qriw-firefox.xpi
+pnpm package:firefox
 ```
 
-In step 4, select `.output/qriw-firefox.xpi` instead. The archive contains the manifest, icons, and content script, so the sandbox does not need access to the rest of the repository. If the file picker does not show the hidden `.output` folder, press `Ctrl+L` and paste the path. If it still cannot reach the repository, copy the archive to `~/Downloads/qriw-firefox.xpi` and select that instead. Alternatively, grant the Flatpak app read-only access to the repository with Flatseal and load `manifest.json` as usual.
+In step 4, select `.output/qriw-firefox.xpi` instead. The archive contains the manifest, icons, and content script, so the sandbox does not need access to the rest of the repository. If the file picker does not show the hidden `.output` folder, press `Ctrl+L` and paste the path. Alternatively, grant the Flatpak app read-only access to the repository with Flatseal and load `manifest.json` as usual.
 
 ### Chrome
 
