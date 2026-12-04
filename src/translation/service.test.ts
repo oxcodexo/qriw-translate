@@ -185,6 +185,34 @@ describe('translation service', () => {
     expect(calls).toHaveLength(1);
   });
 
+  it('rejects an explicit source that shares the target base code without sending a request', async () => {
+    const { fetch, calls } = fakeFetch(async () => jsonResponse(ENGLISH_PHRASE_TO_FRENCH));
+    const service = createTranslationService({ fetch });
+
+    const error = await captureError(
+      service.translate({ text: 'Hello', source: 'en-US', target: 'en' }),
+    );
+
+    expect(error.code).toBe('same-language');
+    expect(error.message).toBe('This text is already in English.');
+    expect(calls).toHaveLength(0);
+  });
+
+  it('rejects a detected source that shares the target base code', async () => {
+    const { fetch, calls } = fakeFetch(async () =>
+      jsonResponse([[['Hello', 'Hello', null, null, 5]], null, 'en-US']),
+    );
+    const service = createTranslationService({ fetch });
+
+    const error = await captureError(
+      service.translate({ text: 'Hello', source: 'auto', target: 'en' }),
+    );
+
+    expect(error.code).toBe('same-language');
+    expect(error.message).toBe('This text is already in English.');
+    expect(calls).toHaveLength(1);
+  });
+
   it('retries once for a transient network error and succeeds', async () => {
     let attempt = 0;
     const delays: number[] = [];

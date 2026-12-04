@@ -1,3 +1,5 @@
+import { baseLanguageCode } from './code';
+
 const displayNames = new Intl.DisplayNames(['en'], {
   type: 'language',
   fallback: 'code',
@@ -11,7 +13,7 @@ export const DEFAULT_TARGET_LANGUAGE = 'en';
  * until it exists.
  */
 export function languageDisplayName(code: string): string {
-  const normalized = code.trim().toLowerCase().split('-')[0] ?? '';
+  const normalized = baseLanguageCode(code);
   if (!normalized) return '';
   try {
     return displayNames.of(normalized) ?? normalized;

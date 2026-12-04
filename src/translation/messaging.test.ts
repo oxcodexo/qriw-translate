@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
-import { createAbortError, TranslationError } from './errors';
+import { describe, expect, it } from 'vitest';
+import { ENGLISH_PHRASE_TO_FRENCH } from './fixtures';
 import {
   CANCEL_REQUEST,
   createTranslationClient,
@@ -11,8 +11,33 @@ import {
   type TranslationRequestMessage,
   type TranslationResponse,
 } from './messaging';
-import type { TranslationService } from './service';
+import { createTranslationService } from './service';
 import type { TranslationResult } from './types';
+
+interface FetchCall {
+  url: string;
+  init: RequestInit;
+}
+
+function jsonResponse(payload: unknown, status = 200): Response {
+  return new Response(JSON.stringify(payload), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
+
+function fakeFetch(handler: (call: FetchCall) => Promise<Response>): {
+  fetch: typeof fetch;
+  calls: FetchCall[];
+} {
+  const calls: FetchCall[] = [];
+  const fetchImpl = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    const call = { url: String(input), init: init ?? {} };
+    calls.push(call);
+    return handler(call);
+  };
+  return { fetch: fetchImpl as typeof fetch, calls };
+}
 
 type Listener = (
   message: unknown,
@@ -48,10 +73,6 @@ const result: TranslationResult = {
   definitions: [],
   provider: 'google',
 };
-
-function fakeService(translate: TranslationService['translate']): TranslationService {
-  return { translate };
-}
 
 describe('parseTranslationRequestMessage', () => {
   it('accepts translate and cancel messages with a request id', () => {
@@ -104,46 +125,52 @@ describe('parseTranslationRequestMessage', () => {
 
 describe('translation message handler', () => {
   it('responds with the result and the same request id', async () => {
-    const translate = vi.fn(async () => result);
-    const service = fakeService(translate);
+    const text = 'The quick brown fox jumps over the lazy dog.';
+    const { fetch, calls } = fakeFetch(async () => jsonResponse(ENGLISH_PHRASE_TO_FRENCH));
+    const service = createTranslationService({ fetch });
     const { runtime, send } = createRuntime();
     registerTranslationMessageHandler({ service, runtime });
 
     const response = await send({
       type: TRANSLATE_REQUEST,
       requestId: 'req-1',
-      text: 'Hello',
+      text,
       source: 'auto',
-      target: 'ar',
+      target: 'fr',
     });
 
-    expect(response).toEqual({
+    expect(response).toMatchObject({
       type: TRANSLATION_RESPONSE,
       requestId: 'req-1',
       ok: true,
-      result,
+      result: {
+        translation: 'Le renard brun rapide saute par-dessus le chien paresseux.',
+        detectedSource: 'en',
+        provider: 'google',
+      },
     });
-    expect(translate).toHaveBeenCalledWith(
-      { text: 'Hello', source: 'auto', target: 'ar' },
-      expect.any(AbortSignal),
-    );
+    expect(calls).toHaveLength(1);
+    const body = new URLSearchParams(String(calls[0]?.init.body));
+    expect(body.get('q')).toBe(text);
+    expect(body.get('sl')).toBe('auto');
+    expect(body.get('tl')).toBe('fr');
   });
 
-  it('ignores malformed messages without calling the service', async () => {
-    const translate = vi.fn(async () => result);
-    const service = fakeService(translate);
+  it('ignores malformed messages without calling the provider', async () => {
+    const { fetch, calls } = fakeFetch(async () => jsonResponse(ENGLISH_PHRASE_TO_FRENCH));
+    const service = createTranslationService({ fetch });
     const { runtime, send } = createRuntime();
     registerTranslationMessageHandler({ service, runtime });
 
     const response = await send({ type: TRANSLATE_REQUEST });
 
     expect(response).toBeUndefined();
-    expect(translate).not.toHaveBeenCalled();
+    expect(calls).toHaveLength(0);
   });
 
-  it('rejects text over 5,000 characters without calling the service', async () => {
-    const translate = vi.fn(async () => result);
-    const service = fakeService(translate);
+  it('rejects text over 5,000 characters without calling the provider', async () => {
+    const { fetch, calls } = fakeFetch(async () => jsonResponse(ENGLISH_PHRASE_TO_FRENCH));
+    const service = createTranslationService({ fetch });
     const { runtime, send } = createRuntime();
     registerTranslationMessageHandler({ service, runtime });
 
@@ -164,14 +191,12 @@ describe('translation message handler', () => {
         message: 'Selection is too long (max 5,000 characters).',
       },
     });
-    expect(translate).not.toHaveBeenCalled();
+    expect(calls).toHaveLength(0);
   });
 
   it('returns the mapped error without a stack trace', async () => {
-    const translate = vi.fn(async () => {
-      throw new TranslationError('rate-limit');
-    });
-    const service = fakeService(translate);
+    const { fetch, calls } = fakeFetch(async () => new Response('', { status: 429 }));
+    const service = createTranslationService({ fetch });
     const { runtime, send } = createRuntime();
     registerTranslationMessageHandler({ service, runtime });
 
@@ -192,21 +217,24 @@ describe('translation message handler', () => {
         message: 'Google is rate-limiting Qriw. Wait a moment and try again.',
       },
     });
+    expect(calls).toHaveLength(1);
     expect(JSON.stringify(response)).not.toContain('stack');
   });
 
   it('aborts the in-flight request when a cancel message arrives', async () => {
     let receivedSignal: AbortSignal | undefined;
-    const translate = vi.fn(
-      (_request: unknown, signal: AbortSignal) =>
-        new Promise<TranslationResult>((_resolve, reject) => {
-          receivedSignal = signal;
-          signal.addEventListener('abort', () => reject(createAbortError()), {
-            once: true,
-          });
+    const { fetch } = fakeFetch(
+      ({ init }) =>
+        new Promise<Response>((_resolve, reject) => {
+          receivedSignal = init.signal ?? undefined;
+          init.signal?.addEventListener(
+            'abort',
+            () => reject(new DOMException('Aborted', 'AbortError')),
+            { once: true },
+          );
         }),
     );
-    const service = fakeService(translate);
+    const service = createTranslationService({ fetch });
     const { runtime, send } = createRuntime();
     registerTranslationMessageHandler({ service, runtime });
 
@@ -217,7 +245,6 @@ describe('translation message handler', () => {
       source: 'auto',
       target: 'ar',
     });
-    await Promise.resolve();
     expect(receivedSignal?.aborted).toBe(false);
 
     await send({ type: CANCEL_REQUEST, requestId: 'req-1' });

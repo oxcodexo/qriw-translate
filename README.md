@@ -64,7 +64,7 @@ In step 4, select `.output/qriw-firefox.xpi` instead. The archive contains the m
 
 ## Use it
 
-Select text on a normal page with the mouse or keyboard. After the selection settles, a 24 px Qriw icon appears near the selection end. Click it to open the bubble and translate the selection. The bubble shows **Translating…** while the request runs, then the translation and detected source language. If the request fails, the bubble shows the mapped message and a **Retry** button.
+Select text on a normal page with the mouse or keyboard. After the selection settles, a 24 px Qriw icon appears near the selection end. Click it to open the bubble and translate the selection. The bubble shows **Translating…** while the request runs, then the translation and detected source language. If a provider request fails, the bubble shows the mapped message and a **Retry** button. Deterministic rejections such as same-language text or an over-limit selection show the message without a pointless retry.
 
 Requests time out after 15 seconds. Transient network failures and 5xx responses get one automatic retry with a short backoff; rate limits and other 4xx responses do not. Selections over 5,000 characters are rejected with a limit message and are never sent to the provider.
 

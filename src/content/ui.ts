@@ -1,6 +1,6 @@
 import { clamp, placeBubble, VIEWPORT_MARGIN } from '../geometry/placement';
 import { languageDisplayName } from '../language/display-name';
-import type { TranslationError } from '../translation/errors';
+import { canRetryTranslation, type TranslationError } from '../translation/errors';
 import type { TranslationResult } from '../translation/types';
 import { createQriwMark } from './mark';
 import type { SelectionEndpoint } from './selection';
@@ -88,29 +88,6 @@ export class QriwUi {
     root.append(bubble);
     this.bubble = bubble;
     this.showLoading();
-
-    // Use the layout size rather than the animated rect so the fade/scale
-    // animation cannot skew placement.
-    const iconRect = icon.getBoundingClientRect();
-    const position = placeBubble({
-      anchor: {
-        left: iconRect.left,
-        top: iconRect.top,
-        width: iconRect.width,
-        height: iconRect.height,
-      },
-      viewport: {
-        width: this.viewportWidth(),
-        height: this.viewportHeight(),
-      },
-      bubble: {
-        width: bubble.offsetWidth,
-        height: bubble.offsetHeight,
-      },
-    });
-
-    bubble.style.left = `${position.left}px`;
-    bubble.style.top = `${position.top}px`;
     bubble.style.visibility = '';
   }
 
@@ -124,6 +101,7 @@ export class QriwUi {
     status.textContent = 'Translating…';
     result.replaceChildren(status);
     result.setAttribute('aria-busy', 'true');
+    this.positionBubble();
   }
 
   showTranslation(translation: TranslationResult): void {
@@ -146,6 +124,7 @@ export class QriwUi {
 
     result.replaceChildren(...children);
     result.removeAttribute('aria-busy');
+    this.positionBubble();
   }
 
   showError(error: TranslationError): void {
@@ -165,8 +144,9 @@ export class QriwUi {
       this.handlers.onTranslate(this.selectedText);
     });
 
-    result.replaceChildren(message, retry);
+    result.replaceChildren(...(canRetryTranslation(error.code) ? [message, retry] : [message]));
     result.removeAttribute('aria-busy');
+    this.positionBubble();
   }
 
   closeBubble(): void {
@@ -284,5 +264,34 @@ export class QriwUi {
 
   private viewportHeight(): number {
     return this.doc.defaultView?.innerHeight ?? 0;
+  }
+
+  private positionBubble(): void {
+    const icon = this.icon;
+    const bubble = this.bubble;
+    if (!icon || !bubble) return;
+
+    // Use the layout size rather than the animated rect so the fade/scale
+    // animation cannot skew placement.
+    const iconRect = icon.getBoundingClientRect();
+    const position = placeBubble({
+      anchor: {
+        left: iconRect.left,
+        top: iconRect.top,
+        width: iconRect.width,
+        height: iconRect.height,
+      },
+      viewport: {
+        width: this.viewportWidth(),
+        height: this.viewportHeight(),
+      },
+      bubble: {
+        width: bubble.offsetWidth,
+        height: bubble.offsetHeight,
+      },
+    });
+
+    bubble.style.left = `${position.left}px`;
+    bubble.style.top = `${position.top}px`;
   }
 }

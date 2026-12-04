@@ -1,3 +1,4 @@
+import { baseLanguageCode } from '../language/code';
 import { createAbortError, isAbortError, toTranslationError, TranslationError } from './errors';
 import { CACHE_LIMIT, CACHE_TTL_MS, TranslationCache, translationCacheKey } from './cache';
 import { createGoogleTranslationProvider } from './google-provider';
@@ -127,7 +128,10 @@ export function createTranslationService(options: TranslationServiceOptions): Tr
         target: request.target.trim().toLowerCase(),
       };
 
-      if (normalized.source !== 'auto' && normalized.source === normalized.target) {
+      if (
+        normalized.source !== 'auto' &&
+        baseLanguageCode(normalized.source) === baseLanguageCode(normalized.target)
+      ) {
         throw new TranslationError('same-language', {
           detectedSource: normalized.source,
         });
@@ -145,7 +149,10 @@ export function createTranslationService(options: TranslationServiceOptions): Tr
         try {
           const result = await provider.translate(normalized, attemptSignal.signal);
 
-          if (result.detectedSource && result.detectedSource.toLowerCase() === normalized.target) {
+          if (
+            result.detectedSource &&
+            baseLanguageCode(result.detectedSource) === baseLanguageCode(normalized.target)
+          ) {
             throw new TranslationError('same-language', {
               detectedSource: result.detectedSource,
             });

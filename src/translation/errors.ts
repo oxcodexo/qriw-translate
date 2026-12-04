@@ -40,6 +40,21 @@ export function translationErrorMessage(code: TranslationErrorCode, detectedSour
   return MESSAGES[code];
 }
 
+const DETERMINISTIC_CODES: ReadonlySet<TranslationErrorCode> = new Set([
+  'empty-text',
+  'same-language',
+  'too-long',
+]);
+
+/**
+ * Deterministic rejections cannot succeed on a manual retry: empty text stays
+ * empty, an over-limit selection stays over the limit, and the same text in
+ * the same language stays the same language. Provider failures can.
+ */
+export function canRetryTranslation(code: TranslationErrorCode): boolean {
+  return !DETERMINISTIC_CODES.has(code);
+}
+
 /**
  * A translation failure with a stable code and a user-facing message. The
  * message never includes the selected text or a stack trace.
