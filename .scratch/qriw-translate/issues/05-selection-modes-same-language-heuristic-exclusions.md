@@ -4,14 +4,26 @@
 
 **Blocked by:** 02 — Translation in the bubble; 03 — Primary language, language catalog, and options shell
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] The selection policy is a pure, table-driven tested function covering ignore, show icon, auto-open, and too-long outcomes.
-- [ ] Icon mode shows the icon, immediate-popup mode opens the bubble after its debounce, and off mode does nothing automatically; manual surfaces remain available in every mode.
-- [ ] The same-language toggle overrides the heuristic; a different-script selection still shows on a same-language page; missing or unrecognized page language shows; no network request is made to decide.
-- [ ] Excluded sites suppress the automatic icon and auto-open behavior, and the options page can add and remove excluded sites.
-- [ ] Selections over 5,000 characters show the specified limit message at the selection and are not sent; empty, whitespace-only, and collapsed selections are ignored.
-- [ ] Events whose path includes the Qriw UI are ignored; inputs, textareas, PDFs, and restricted pages are ignored quietly; contenteditable selections work.
-- [ ] Mouse selections settle after about 120 ms; keyboard selections wait for the keyboard settle delay and do not flash while keys are held; auto mode uses its own debounce.
-- [ ] A new selection replaces the open bubble and cancels the previous translation request.
-- [ ] Selection-mode, same-language, and excluded-site settings persist and change behavior consistently across sites.
+- [x] The selection policy is a pure, table-driven tested function covering ignore, show icon, auto-open, and too-long outcomes.
+- [x] Icon mode shows the icon, immediate-popup mode opens the bubble after its debounce, and off mode does nothing automatically; manual surfaces remain available in every mode.
+- [x] The same-language toggle overrides the heuristic; a different-script selection still shows on a same-language page; missing or unrecognized page language shows; no network request is made to decide.
+- [x] Excluded sites suppress the automatic icon and auto-open behavior, and the options page can add and remove excluded sites.
+- [x] Selections over 5,000 characters show the specified limit message at the selection and are not sent; empty, whitespace-only, and collapsed selections are ignored.
+- [x] Events whose path includes the Qriw UI are ignored; inputs, textareas, PDFs, and restricted pages are ignored quietly; contenteditable selections work.
+- [x] Mouse selections settle after about 120 ms; keyboard selections wait for the keyboard settle delay and do not flash while keys are held; auto mode uses its own debounce.
+- [x] A new selection replaces the open bubble and cancels the previous translation request.
+- [x] Selection-mode, same-language, and excluded-site settings persist and change behavior consistently across sites.
+
+## Comments
+
+### 2026-12-05 — Implementation and review
+
+Delivered in `2e2297d` (`Add selection modes, language heuristic, and exclusions`) with review fixes in `93da4c3` (`Address selection review findings`).
+
+- `pnpm check` passes: strict TypeScript, 147 tests across 12 files, ESLint, and Prettier.
+- `pnpm build` passes for Chrome MV3 and Firefox MV2.
+- A headless Chromium harness against the unpacked Chrome build passed 26/26 checks: the options defaults and add/remove/normalize/persist behavior for excluded sites; same-language hiding and toggle override; different-script selections; missing and unrecognized page language; off mode; the exact over-limit message with no icon or bubble; contenteditable; ignored input selections; keyboard settle without flashing; immediate-mode auto-open and replacement of an open bubble; exclusion suppression and removal; and scroll dismissal.
+- The manual two-axis review was completed after both parallel reviewers hit the usage limit. Review fixes extracted the duplicated selection-anchored placement math in the content UI and centralized the shared 5,000-character cap and limit message between the selection policy and translation layer. Behaviour is unchanged; `pnpm check`, both builds, and the 26-check harness pass after the fixes.
+- Source selection and the same-language heuristic remain local and make no network request. A real Firefox/Zen manual pass remains part of ticket 11's release verification.
