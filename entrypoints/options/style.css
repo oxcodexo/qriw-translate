@@ -8,6 +8,7 @@
   --hover: #f3f4f6;
   --accent: #0f766e;
   --accent-text: #ffffff;
+  --accent-soft: #ecfdf5;
   --error: #b91c1c;
   font-family:
     system-ui,
@@ -29,6 +30,7 @@
     --hover: #1f2937;
     --accent: #2dd4bf;
     --accent-text: #042f2e;
+    --accent-soft: #0b2f2c;
     --error: #fca5a5;
   }
 }
@@ -101,6 +103,38 @@ h2 {
 .hint {
   color: var(--muted);
   font-size: 13px;
+}
+
+.welcome {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+  padding: 18px 20px;
+  border: 1px solid var(--accent);
+  border-radius: 12px;
+  background: var(--accent-soft);
+}
+
+.welcome[hidden] {
+  display: none;
+}
+
+.welcome-copy {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.welcome h2 {
+  font-size: 15px;
+}
+
+.welcome .button {
+  flex: 0 0 auto;
 }
 
 .panel {
@@ -333,6 +367,41 @@ input[type='text']::placeholder {
   outline-offset: 2px;
 }
 
+.button-secondary {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.button-secondary:hover {
+  background: var(--hover);
+  opacity: 1;
+}
+
+.button-danger {
+  border: 1px solid var(--error);
+  background: transparent;
+  color: var(--error);
+}
+
+.button-danger:hover {
+  background: var(--hover);
+  opacity: 1;
+}
+
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.reset-confirmation {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--hover);
+}
+
 .inline-error {
   color: var(--error);
   font-size: 13px;
@@ -437,6 +506,11 @@ input[type='text']::placeholder {
   }
 
   .panel {
+    padding: 16px;
+  }
+
+  .welcome {
+    flex-direction: column;
     padding: 16px;
   }
 

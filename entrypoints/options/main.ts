@@ -1,3 +1,4 @@
+import { browser } from 'wxt/browser';
 import { createQriwMark } from '../../src/content/mark';
 import { getLanguage, LANGUAGES, searchLanguages, type Language } from '../../src/language/catalog';
 import { createBrowserSettingsRepository } from '../../src/settings/browser';
@@ -32,6 +33,12 @@ const excludedInput = requireElement<HTMLInputElement>('#excluded-site');
 const excludedError = requireElement<HTMLElement>('#excluded-error');
 const excludedList = requireElement<HTMLUListElement>('#excluded-list');
 const excludedEmpty = requireElement<HTMLElement>('#excluded-empty');
+const welcomeBanner = requireElement<HTMLElement>('#welcome-banner');
+const welcomeDismissButton = requireElement<HTMLButtonElement>('#welcome-dismiss');
+const resetButton = requireElement<HTMLButtonElement>('#reset-settings');
+const resetConfirmation = requireElement<HTMLElement>('#reset-confirmation');
+const resetConfirmButton = requireElement<HTMLButtonElement>('#reset-confirm');
+const resetCancelButton = requireElement<HTMLButtonElement>('#reset-cancel');
 const saveStatus = requireElement<HTMLElement>('#save-status');
 const brandMark = document.querySelector<HTMLElement>('.brand-mark');
 brandMark?.append(createQriwMark(document));
@@ -126,6 +133,10 @@ function renderSelectionControls(): void {
   sameLanguageToggle.checked = settings.showSameLanguageIcon;
 }
 
+function renderWelcome(): void {
+  welcomeBanner.hidden = settings.welcomeDismissed;
+}
+
 function createSiteItem(site: string): HTMLLIElement {
   const item = document.createElement('li');
   item.className = 'site-item';
@@ -204,6 +215,48 @@ async function toggleSameLanguage(): Promise<void> {
   });
 }
 
+async function dismissWelcome(): Promise<void> {
+  await enqueueMutation(async () => {
+    if (!(await savePatch({ welcomeDismissed: true }))) return;
+
+    renderWelcome();
+    searchInput.focus({ preventScroll: true });
+  });
+}
+
+function showResetConfirmation(): void {
+  resetConfirmation.hidden = false;
+  resetButton.hidden = true;
+  resetConfirmButton.focus();
+}
+
+function hideResetConfirmation(focusTrigger: boolean): void {
+  resetConfirmation.hidden = true;
+  resetButton.hidden = false;
+  if (focusTrigger) resetButton.focus();
+}
+
+async function resetSettings(): Promise<void> {
+  await enqueueMutation(async () => {
+    let next: Settings;
+    try {
+      next = await repository.reset({ primaryLanguage: browser.i18n.getUILanguage() });
+    } catch {
+      showStatus("Couldn't reset settings. Try again.", 'error');
+      return;
+    }
+
+    settings = next;
+    hideResetConfirmation(true);
+    updateSelectedLanguage();
+    renderLanguages(searchInput.value);
+    renderSelectionControls();
+    renderExcludedSites();
+    renderWelcome();
+    showStatus('Settings reset', 'saved');
+  });
+}
+
 function showExcludedError(message: string): void {
   excludedError.textContent = message;
 }
@@ -255,6 +308,7 @@ async function init(): Promise<void> {
   renderLanguages('');
   renderSelectionControls();
   renderExcludedSites();
+  renderWelcome();
 }
 
 searchInput.addEventListener('input', () => {
@@ -279,6 +333,26 @@ for (const input of modeInputs) {
 
 sameLanguageToggle.addEventListener('change', () => {
   void toggleSameLanguage();
+});
+
+welcomeDismissButton.addEventListener('click', () => {
+  void dismissWelcome();
+});
+
+resetButton.addEventListener('click', showResetConfirmation);
+
+resetCancelButton.addEventListener('click', () => {
+  hideResetConfirmation(true);
+});
+
+resetConfirmButton.addEventListener('click', () => {
+  void resetSettings();
+});
+
+resetConfirmation.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape') return;
+  event.preventDefault();
+  hideResetConfirmation(true);
 });
 
 excludedInput.addEventListener('input', () => {

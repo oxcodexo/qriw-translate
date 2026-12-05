@@ -376,6 +376,15 @@ describe('settings repository', () => {
     });
   });
 
+  it('resolves a regional browser UI language to its catalog code on reset', async () => {
+    const storage = createStorage();
+    const repository = createSettingsRepository(storage);
+
+    const settings = await repository.reset({ primaryLanguage: 'fr-CA' });
+
+    expect(settings.primaryLanguage).toBe('fr');
+  });
+
   it('ignores an unsupported primary language on reset', async () => {
     const storage = createStorage();
     const repository = createSettingsRepository(storage);

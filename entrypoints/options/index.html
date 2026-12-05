@@ -17,6 +17,28 @@
         </div>
       </header>
 
+      <section id="welcome-banner" class="welcome" aria-labelledby="welcome-heading" hidden>
+        <div class="welcome-copy">
+          <h2 id="welcome-heading">Welcome to Qriw Translate</h2>
+          <p>
+            Select text on any page and click the Qriw icon to see the translation in a bubble. The
+            toolbar popup and right-click menu work too.
+          </p>
+          <p class="hint">
+            Privacy: only the text you choose and the language pair go to the fixed Google Translate
+            endpoint, and only when you ask. No history, analytics, or page data.
+          </p>
+        </div>
+        <button
+          id="welcome-dismiss"
+          type="button"
+          class="button"
+          aria-label="Dismiss welcome message"
+        >
+          Got it
+        </button>
+      </section>
+
       <section class="panel" aria-labelledby="language-heading">
         <h2 id="language-heading">Primary language</h2>
         <p id="language-description" class="hint">
@@ -119,6 +141,53 @@
         <p id="excluded-error" class="inline-error" role="alert"></p>
         <ul id="excluded-list" class="site-list"></ul>
         <p id="excluded-empty" class="hint">No excluded sites yet.</p>
+      </section>
+
+      <section class="panel" aria-labelledby="reset-heading">
+        <h2 id="reset-heading">Reset settings</h2>
+        <p id="reset-help" class="hint">
+          Restore the default selection mode and same-language setting, clear excluded sites, and
+          set the primary language from your browser when it is supported.
+        </p>
+        <button
+          id="reset-settings"
+          type="button"
+          class="button button-secondary"
+          aria-describedby="reset-help"
+        >
+          Reset to defaults
+        </button>
+        <div
+          id="reset-confirmation"
+          class="reset-confirmation"
+          role="group"
+          aria-labelledby="reset-confirmation-text"
+          hidden
+        >
+          <p id="reset-confirmation-text">
+            Reset all settings to their defaults? Excluded sites will be cleared. This cannot be
+            undone.
+          </p>
+          <div class="button-row">
+            <button id="reset-confirm" type="button" class="button button-danger">
+              Yes, reset
+            </button>
+            <button id="reset-cancel" type="button" class="button button-secondary">Cancel</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="about-heading">
+        <h2 id="about-heading">About</h2>
+        <p>
+          Qriw Translate is an independent extension for Firefox and Zen that translates selected
+          text in an in-page bubble. It keeps no translation history and sends text only when you
+          explicitly ask for a translation.
+        </p>
+        <p class="hint">
+          Qriw Translate is not affiliated with, endorsed by, or sponsored by Google. Google
+          Translate is a trademark of Google LLC.
+        </p>
       </section>
 
       <p id="save-status" class="save-status" role="status" aria-live="polite"></p>
