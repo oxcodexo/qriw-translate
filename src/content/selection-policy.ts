@@ -111,9 +111,9 @@ export function shouldShowForLanguage(context: SelectionContext): boolean {
  * Maps a settled selection to the one automatic action. Order matters:
  * Qriw-originated events, empty selections, excluded sites, and off mode stay
  * quiet before the limit message can appear; the limit message is therefore
- * feedback for automatic behavior, not a manual path. Over-limit text is
- * reported before the same-language heuristic so the user always learns why
- * nothing was sent.
+ * feedback for automatic behavior. Manual surfaces show the same limit
+ * message without consulting this policy. Over-limit text is reported before
+ * the same-language heuristic so the user always learns why nothing was sent.
  */
 export function decideSelection(context: SelectionContext): SelectionAction {
   if (context.fromQriwUi) return { type: 'ignore' };

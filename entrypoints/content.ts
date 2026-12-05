@@ -1,6 +1,7 @@
 import { defineContentScript } from '#imports';
 import { browser } from 'wxt/browser';
 import { startContentUi } from '../src/content/app';
+import { parseContextMenuMessage } from '../src/context-menu/protocol';
 import { createBrowserSettingsRepository } from '../src/settings/browser';
 import { createDefaultSettings } from '../src/settings/repository';
 import type { Settings } from '../src/settings/types';
@@ -32,13 +33,22 @@ export default defineContentScript({
     });
     await refreshSettings();
 
-    startContentUi({
+    const ui = startContentUi({
       client,
       getSettings: () => settings,
       saveSettings: async (patch) => {
         settings = await repository.save(patch);
         return settings;
       },
+    });
+    if (!ui) return;
+
+    browser.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+      const parsed = parseContextMenuMessage(message);
+      if (!parsed) return false;
+      ui.translateFromContextMenu(parsed.text);
+      sendResponse({ ok: true });
+      return false;
     });
   },
 });

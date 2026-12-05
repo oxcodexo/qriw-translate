@@ -1,3 +1,4 @@
+import { clamp, VIEWPORT_MARGIN } from '../geometry/placement';
 import { DEFAULT_TARGET_LANGUAGE } from '../language/display-name';
 import { createDefaultSettings } from '../settings/repository';
 import { isHostExcluded, normalizeSiteEntry } from '../settings/sites';
@@ -5,7 +6,11 @@ import type { Settings, SettingsPatch } from '../settings/types';
 import { isAbortError, toTranslationError } from '../translation/errors';
 import type { TranslationClient } from '../translation/messaging';
 import type { TranslationRequest } from '../translation/types';
-import { decideSelection } from './selection-policy';
+import {
+  decideSelection,
+  MAX_SELECTION_LENGTH,
+  SELECTION_TOO_LONG_MESSAGE,
+} from './selection-policy';
 import {
   isEditableEvent,
   isIgnoredDocument,
@@ -24,6 +29,15 @@ export interface ContentUiOptions {
   client: TranslationClient;
   getSettings: () => Settings;
   saveSettings: (patch: SettingsPatch) => Promise<Settings>;
+}
+
+export interface ContentUiController {
+  /**
+   * Opens the bubble for an explicit manual translation. This path ignores
+   * the automatic selection policy, including exclusions and the icon mode,
+   * because the user asked for it from the context menu.
+   */
+  translateFromContextMenu(text: string): void;
 }
 
 function isSelectionKey(event: KeyboardEvent): boolean {
@@ -46,9 +60,13 @@ function sameRange(first: Range | null, second: Range): boolean {
   }
 }
 
-export function startContentUi({ client, getSettings, saveSettings }: ContentUiOptions): void {
+export function startContentUi({
+  client,
+  getSettings,
+  saveSettings,
+}: ContentUiOptions): ContentUiController | null {
   const doc = document;
-  if (isIgnoredDocument(doc)) return;
+  if (isIgnoredDocument(doc)) return null;
 
   const fallbackSettings = createDefaultSettings();
 
@@ -169,6 +187,35 @@ export function startContentUi({ client, getSettings, saveSettings }: ContentUiO
       noticeTimer = null;
       if (ui.isNoticeVisible) ui.hide();
     }, NOTICE_DURATION_MS);
+  };
+
+  const fallbackEndpoint = (): SelectionEndpoint => {
+    const width = doc.defaultView?.innerWidth ?? 0;
+    const height = doc.defaultView?.innerHeight ?? 0;
+    return {
+      x: clamp(width / 2, VIEWPORT_MARGIN, Math.max(VIEWPORT_MARGIN, width - VIEWPORT_MARGIN)),
+      y: clamp(height / 2, VIEWPORT_MARGIN, Math.max(VIEWPORT_MARGIN, height - VIEWPORT_MARGIN)),
+      above: false,
+      rtl: false,
+    };
+  };
+
+  const translateFromContextMenu = (fallbackText: string): void => {
+    const snapshot = readSelection(doc);
+    const text = (snapshot?.text ?? fallbackText).trim();
+    if (!text) return;
+
+    const endpoint = snapshot?.endpoint ?? fallbackEndpoint();
+    dismiss();
+
+    if (text.length > MAX_SELECTION_LENGTH) {
+      showLimitNotice(SELECTION_TOO_LONG_MESSAGE, endpoint);
+      return;
+    }
+
+    lastRange = snapshot?.range.cloneRange() ?? null;
+    ui.showIcon(text, endpoint);
+    ui.openBubble();
   };
 
   const refresh = (): void => {
@@ -312,4 +359,6 @@ export function startContentUi({ client, getSettings, saveSettings }: ContentUiO
   doc.addEventListener('selectionchange', onSelectionChange);
   window.addEventListener('scroll', onScroll, { capture: true, passive: true });
   window.addEventListener('resize', onResize, { passive: true });
+
+  return { translateFromContextMenu };
 }
