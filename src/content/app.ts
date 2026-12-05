@@ -4,7 +4,7 @@ import { isHostExcluded, normalizeSiteEntry } from '../settings/sites';
 import type { Settings, SettingsPatch } from '../settings/types';
 import { isAbortError, toTranslationError } from '../translation/errors';
 import type { TranslationClient } from '../translation/messaging';
-import type { BubbleTranslationRequest } from './bubble-languages';
+import type { TranslationRequest } from '../translation/types';
 import { decideSelection } from './selection-policy';
 import {
   isEditableEvent,
@@ -129,7 +129,7 @@ export function startContentUi({ client, getSettings, saveSettings }: ContentUiO
     }
   }
 
-  async function translateText(request: BubbleTranslationRequest): Promise<void> {
+  async function translateText(request: TranslationRequest): Promise<void> {
     cancelAutoOpen();
     cancelActiveRequest();
     const controller = new AbortController();
@@ -262,8 +262,8 @@ export function startContentUi({ client, getSettings, saveSettings }: ContentUiO
 
   const onKeyDown = (event: KeyboardEvent): void => {
     if (event.key === 'Escape' && ui.isVisible) {
-      // Qriw's own controls handle Escape first: close the picker, then the bubble.
-      if (ui.ownsEvent(event)) return;
+      // Let the open language picker consume Escape and close itself first.
+      if (ui.isLanguagePickerOpen) return;
       dismiss();
       return;
     }

@@ -2,16 +2,16 @@ import { clamp, placeBubble, VIEWPORT_MARGIN } from '../geometry/placement';
 import { searchLanguages, type Language } from '../language/catalog';
 import { languageDisplayName } from '../language/display-name';
 import { canRetryTranslation, type TranslationError } from '../translation/errors';
-import type { TranslationResult } from '../translation/types';
+import type { TranslationRequest, TranslationResult } from '../translation/types';
 import {
   AUTO_SOURCE,
   createBubbleLanguageState,
   resolvedSourceLanguage,
   swapTranslation,
+  withDetectedSource,
   withSourceLanguage,
   withTargetLanguage,
   type BubbleLanguageState,
-  type BubbleTranslationRequest,
 } from './bubble-languages';
 import { copyText } from './clipboard';
 import { createQriwMark } from './mark';
@@ -28,7 +28,7 @@ const COPY_ERROR_MS = 4000;
 type LanguagePickerKind = 'source' | 'target';
 
 export interface QriwUiHandlers {
-  onTranslate(request: BubbleTranslationRequest): void;
+  onTranslate(request: TranslationRequest): void;
   getDefaultTarget(): string;
   onClose(): void;
   onNeverShow(): void;
@@ -59,10 +59,8 @@ export class QriwUi {
   private pickerHost: HTMLElement | null = null;
   private openPickerKind: LanguagePickerKind | null = null;
   private languages: BubbleLanguageState | null = null;
-  private lastRequest: BubbleTranslationRequest | null = null;
+  private lastRequest: TranslationRequest | null = null;
   private selectedText = '';
-  private sourceLanguage = '';
-  private targetLanguage = '';
   private translationText = '';
   private sourceExpanded = false;
   private listenButtons: ListenButton[] = [];
@@ -84,6 +82,14 @@ export class QriwUi {
 
   get isBubbleOpen(): boolean {
     return this.bubble !== null;
+  }
+
+  get isLanguagePickerOpen(): boolean {
+    return this.openPickerKind !== null;
+  }
+
+  private resolvedSource(): string {
+    return this.languages ? resolvedSourceLanguage(this.languages) : '';
   }
 
   ownsEvent(event: Event): boolean {
@@ -149,7 +155,7 @@ export class QriwUi {
     const icon = this.icon;
     if (this.bubble || !icon || !this.selectedText) return;
 
-    const request: BubbleTranslationRequest = {
+    const request: TranslationRequest = {
       text: this.selectedText,
       source: AUTO_SOURCE,
       target: this.handlers.getDefaultTarget(),
@@ -170,7 +176,7 @@ export class QriwUi {
     this.handlers.onTranslate(request);
   }
 
-  showLoading(request: BubbleTranslationRequest): void {
+  showLoading(request: TranslationRequest): void {
     const result = this.result;
     if (!result) return;
 
@@ -186,20 +192,14 @@ export class QriwUi {
     this.positionBubble();
   }
 
-  showTranslation(translation: TranslationResult, request: BubbleTranslationRequest): void {
+  showTranslation(translation: TranslationResult, request: TranslationRequest): void {
     const result = this.result;
     if (!result) return;
 
     this.resetTranslation();
     this.lastRequest = request;
     this.translationText = translation.translation;
-    const base = this.languages ?? createBubbleLanguageState(request.target);
-    this.setLanguages({
-      ...base,
-      source: request.source,
-      target: request.target,
-      detectedSource: translation.detectedSource || base.detectedSource,
-    });
+    this.applyRequest(request, translation.detectedSource);
     this.updateSourceRomanization(translation.sourceRomanization);
 
     const children: HTMLElement[] = [this.createTranslationSection(translation)];
@@ -212,19 +212,13 @@ export class QriwUi {
     this.positionBubble();
   }
 
-  showError(error: TranslationError, request: BubbleTranslationRequest): void {
+  showError(error: TranslationError, request: TranslationRequest): void {
     const result = this.result;
     if (!result) return;
 
     this.resetTranslation();
     this.lastRequest = request;
-    const base = this.languages ?? createBubbleLanguageState(request.target);
-    this.setLanguages({
-      ...base,
-      source: request.source,
-      target: request.target,
-      detectedSource: error.detectedSource || base.detectedSource,
-    });
+    this.applyRequest(request, error.detectedSource);
 
     const message = this.doc.createElement('p');
     message.className = 'qriw-error';
@@ -263,8 +257,6 @@ export class QriwUi {
     this.pickerHost = null;
     this.languages = null;
     this.lastRequest = null;
-    this.sourceLanguage = '';
-    this.targetLanguage = '';
     this.translationText = '';
     this.sourceExpanded = false;
     this.listenButtons = [];
@@ -294,19 +286,19 @@ export class QriwUi {
     this.refreshListenButtons();
   }
 
-  private applyRequest(request: BubbleTranslationRequest): void {
+  private applyRequest(request: TranslationRequest, detectedSource?: string): void {
     const base = this.languages ?? createBubbleLanguageState(request.target);
-    this.setLanguages({ ...base, source: request.source, target: request.target });
+    const next = { ...base, source: request.source, target: request.target };
+    this.setLanguages(withDetectedSource(next, detectedSource ?? base.detectedSource));
   }
 
   private setLanguages(languages: BubbleLanguageState): void {
     this.languages = languages;
-    this.sourceLanguage = resolvedSourceLanguage(languages);
-    this.targetLanguage = languages.target;
+    const sourceLanguage = resolvedSourceLanguage(languages);
 
     if (this.source) {
-      if (this.sourceLanguage) {
-        this.source.lang = this.sourceLanguage;
+      if (sourceLanguage) {
+        this.source.lang = sourceLanguage;
       } else {
         this.source.removeAttribute('lang');
       }
@@ -326,10 +318,10 @@ export class QriwUi {
 
   private updateTranslateLink(): void {
     const link = this.translateLink;
-    if (!link || !this.targetLanguage) return;
+    const target = this.languages?.target ?? '';
+    if (!link || !target) return;
 
-    const source = this.languages ? resolvedSourceLanguage(this.languages) : this.sourceLanguage;
-    link.href = googleTranslateUrl(this.selectedText, source, this.targetLanguage);
+    link.href = googleTranslateUrl(this.selectedText, this.resolvedSource(), target);
     link.hidden = !this.translationText;
   }
 
@@ -507,6 +499,7 @@ export class QriwUi {
 
     host.replaceChildren(picker);
     search.focus({ preventScroll: true });
+    this.positionBubble();
   }
 
   private createPickerOption(option: {
@@ -556,6 +549,7 @@ export class QriwUi {
     this.openPickerKind = null;
     this.pickerHost?.replaceChildren();
     this.updateLanguageRow();
+    this.positionBubble();
 
     if (!focusButton) return;
     const button = kind === 'source' ? this.sourceLanguageButton : this.targetLanguageButton;
@@ -614,13 +608,13 @@ export class QriwUi {
       header.actions,
       'Listen to translation',
       () => this.translationText,
-      () => this.targetLanguage,
+      () => this.languages?.target ?? '',
     );
 
     const text = this.doc.createElement('p');
     text.className = 'qriw-translation';
     text.setAttribute('dir', 'auto');
-    if (this.targetLanguage) text.lang = this.targetLanguage;
+    if (this.languages?.target) text.lang = this.languages.target;
     text.textContent = translation.translation;
 
     section.append(header.header, text);
@@ -934,7 +928,7 @@ export class QriwUi {
       sourceHeader.actions,
       'Listen to source',
       () => this.selectedText,
-      () => this.sourceLanguage,
+      () => this.resolvedSource(),
       true,
     );
 
@@ -991,18 +985,6 @@ export class QriwUi {
       if (this.sourceLanguageButton && path.includes(this.sourceLanguageButton)) return;
       if (this.targetLanguageButton && path.includes(this.targetLanguageButton)) return;
       this.closeLanguagePicker(false);
-    });
-
-    bubble.addEventListener('keydown', (event) => {
-      if (event.key !== 'Escape') return;
-      event.preventDefault();
-      event.stopPropagation();
-      if (this.openPickerKind) {
-        this.closeLanguagePicker(true);
-        return;
-      }
-      this.closeBubble();
-      this.icon?.focus({ preventScroll: true });
     });
 
     body.append(languageRow, pickerHost, sourceSection, result);

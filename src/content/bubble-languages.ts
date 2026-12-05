@@ -1,3 +1,5 @@
+import type { TranslationRequest } from '../translation/types';
+
 export const AUTO_SOURCE = 'auto';
 
 /**
@@ -10,12 +12,6 @@ export interface BubbleLanguageState {
   source: string;
   target: string;
   detectedSource: string;
-}
-
-export interface BubbleTranslationRequest {
-  text: string;
-  source: string;
-  target: string;
 }
 
 export function createBubbleLanguageState(target: string): BubbleLanguageState {
@@ -57,7 +53,7 @@ export function resolvedSourceLanguage(state: BubbleLanguageState): string {
 export function swapTranslation(
   state: BubbleLanguageState,
   translation: string,
-): BubbleTranslationRequest | null {
+): TranslationRequest | null {
   const previousSource = resolvedSourceLanguage(state);
   if (!previousSource || !translation.trim()) return null;
 
