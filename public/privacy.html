@@ -402,6 +402,12 @@
           Qriw does not request access to tabs, webRequest, webNavigation, notifications, offscreen
           documents, unlimited storage, downloads, history, bookmarks, or cookies.
         </p>
+        <p>
+          The Firefox build declares <code>websiteContent</code> under
+          <code>browser_specific_settings.gecko.data_collection_permissions.required</code> because
+          selected or typed text is transmitted to the translation provider. No other
+          data-collection categories are declared.
+        </p>
       </section>
 
       <footer>
