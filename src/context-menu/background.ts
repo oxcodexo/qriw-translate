@@ -60,7 +60,6 @@ export interface ContextMenuOptions {
   runtime: ContextMenuRuntimeApi;
   tabs: ContextMenuTabsApi;
   action?: ContextMenuActionApi | null;
-  warningDurationMs?: number;
 }
 
 /**
@@ -115,7 +114,6 @@ export function registerContextMenu({
   runtime,
   tabs,
   action = null,
-  warningDurationMs = CONTEXT_MENU_WARNING_DURATION_MS,
 }: ContextMenuOptions): void {
   const install = (): void => {
     void ensureContextMenu(menus);
@@ -137,7 +135,7 @@ export function registerContextMenu({
       setTimeout(() => {
         warningTimers.delete(tabId);
         setActionState(action, '', CONTEXT_MENU_TITLE, tabId);
-      }, warningDurationMs),
+      }, CONTEXT_MENU_WARNING_DURATION_MS),
     );
   };
 

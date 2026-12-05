@@ -6,7 +6,7 @@ import {
   TranslationError,
   type TranslationErrorCode,
 } from './errors';
-import { MAX_TEXT_LENGTH } from './limits';
+import { isTextTooLong } from './limits';
 import type { TranslationService } from './service';
 import type { TranslationRequest, TranslationResult } from './types';
 
@@ -194,7 +194,7 @@ export function registerTranslationMessageHandler({
       return false;
     }
 
-    if (parsed.text.length > MAX_TEXT_LENGTH) {
+    if (isTextTooLong(parsed.text)) {
       respond(sendResponse, {
         type: TRANSLATION_RESPONSE,
         requestId: parsed.requestId,

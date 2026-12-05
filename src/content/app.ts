@@ -4,13 +4,10 @@ import { createDefaultSettings } from '../settings/repository';
 import { isHostExcluded, normalizeSiteEntry } from '../settings/sites';
 import type { Settings, SettingsPatch } from '../settings/types';
 import { isAbortError, toTranslationError } from '../translation/errors';
+import { isTextTooLong, TEXT_TOO_LONG_MESSAGE } from '../translation/limits';
 import type { TranslationClient } from '../translation/messaging';
 import type { TranslationRequest } from '../translation/types';
-import {
-  decideSelection,
-  MAX_SELECTION_LENGTH,
-  SELECTION_TOO_LONG_MESSAGE,
-} from './selection-policy';
+import { decideSelection } from './selection-policy';
 import {
   isEditableEvent,
   isIgnoredDocument,
@@ -35,9 +32,11 @@ export interface ContentUiController {
   /**
    * Opens the bubble for an explicit manual translation. This path ignores
    * the automatic selection policy, including exclusions and the icon mode,
-   * because the user asked for it from the context menu.
+   * because the user asked for it from the context menu. The live frame
+   * selection supplies the text and anchor; `fallbackText` is used when the
+   * selection has already collapsed.
    */
-  translateFromContextMenu(text: string): void;
+  translateFromContextMenu(fallbackText: string): void;
 }
 
 function isSelectionKey(event: KeyboardEvent): boolean {
@@ -208,8 +207,8 @@ export function startContentUi({
     const endpoint = snapshot?.endpoint ?? fallbackEndpoint();
     dismiss();
 
-    if (text.length > MAX_SELECTION_LENGTH) {
-      showLimitNotice(SELECTION_TOO_LONG_MESSAGE, endpoint);
+    if (isTextTooLong(text)) {
+      showLimitNotice(TEXT_TOO_LONG_MESSAGE, endpoint);
       return;
     }
 

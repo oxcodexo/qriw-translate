@@ -165,7 +165,7 @@ describe('ensureContextMenu', () => {
     expect([...items.values()]).toEqual([
       {
         id: CONTEXT_MENU_ID,
-        title: CONTEXT_MENU_TITLE,
+        title: 'Translate selection with Qriw',
         contexts: ['selection'],
       },
     ]);

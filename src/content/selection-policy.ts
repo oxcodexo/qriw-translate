@@ -1,7 +1,7 @@
 import { getLanguage, normalizeLanguageCode, type ScriptCode } from '../language/catalog';
 import { baseLanguageCode } from '../language/code';
 import type { SelectionMode } from '../settings/types';
-import { MAX_TEXT_LENGTH, TEXT_TOO_LONG_MESSAGE } from '../translation/limits';
+import { MAX_TEXT_LENGTH, isTextTooLong, TEXT_TOO_LONG_MESSAGE } from '../translation/limits';
 
 export const MAX_SELECTION_LENGTH = MAX_TEXT_LENGTH;
 
@@ -122,7 +122,7 @@ export function decideSelection(context: SelectionContext): SelectionAction {
   if (!text) return { type: 'ignore' };
   if (context.excluded) return { type: 'ignore' };
   if (context.selectionMode === 'off') return { type: 'ignore' };
-  if (text.length > MAX_SELECTION_LENGTH) {
+  if (isTextTooLong(text)) {
     return { type: 'too-long', message: SELECTION_TOO_LONG_MESSAGE };
   }
   if (!shouldShowForLanguage({ ...context, text })) return { type: 'ignore' };

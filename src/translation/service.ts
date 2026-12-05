@@ -2,7 +2,7 @@ import { baseLanguageCode } from '../language/code';
 import { createAbortError, isAbortError, toTranslationError, TranslationError } from './errors';
 import { CACHE_LIMIT, CACHE_TTL_MS, TranslationCache, translationCacheKey } from './cache';
 import { createGoogleTranslationProvider } from './google-provider';
-import { MAX_TEXT_LENGTH } from './limits';
+import { isTextTooLong } from './limits';
 import type { TranslationRequest, TranslationResult } from './types';
 
 export const REQUEST_TIMEOUT_MS = 15_000;
@@ -95,7 +95,7 @@ function validateRequest(request: TranslationRequest): void {
   if (!request.text.trim()) {
     throw new TranslationError('empty-text');
   }
-  if (request.text.length > MAX_TEXT_LENGTH) {
+  if (isTextTooLong(request.text)) {
     throw new TranslationError('too-long');
   }
   if (!request.source.trim() || !request.target.trim()) {
