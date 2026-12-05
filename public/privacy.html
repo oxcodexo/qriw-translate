@@ -1,10 +1,12 @@
 <!doctype html>
 <html lang="en">
+  <!-- Keep this policy in sync with PRIVACY.md. -->
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Qriw Translate privacy</title>
     <style>
+      /* Keep these tokens in sync with entrypoints/options/style.css. */
       :root {
         color-scheme: light dark;
         --page: #f9fafb;
@@ -272,6 +274,13 @@
           that any HTTPS request includes, such as your IP address and browser user agent. Qriw does
           not add an identifier to it.
         </p>
+        <p>
+          The bubble and toolbar popup also show an <strong>Open in Google Translate</strong> link.
+          Qriw does not open it automatically. If you click it, your browser opens
+          <code>https://translate.google.com/</code> in a new tab with the source text, source
+          language, and target language in the URL. That URL may be saved in your browser history,
+          and Google handles the request under its own privacy policy.
+        </p>
         <p class="note">
           Selected text can contain personal or sensitive information. Only translate text you are
           comfortable sending to Google.
@@ -383,8 +392,8 @@
             <tr>
               <td>Content script on all sites</td>
               <td>
-                Show the icon and bubble on pages and read only the current selection when you ask
-                for a translation.
+                Show the icon and bubble on pages. The selection is read locally to decide whether
+                to show the icon and is sent only when you ask for a translation.
               </td>
             </tr>
           </tbody>

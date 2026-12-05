@@ -17,6 +17,7 @@ Firefox/Zen extension that translates selected text in an in-page bubble. The v1
 - `pnpm lint` — run ESLint.
 - `pnpm format:check` — check Prettier formatting.
 - `pnpm check` — typecheck, test, lint, and check formatting.
+- `pnpm audit:permissions` — audit built manifests for the expected permission set.
 - `pnpm build:firefox` — build Firefox MV2 into `.output/firefox-mv2`.
 - `pnpm package:firefox` — build Firefox MV2 and create `.output/qriw-firefox.xpi`.
 - `pnpm build:chrome` — build Chrome MV3 into `.output/chrome-mv3`.

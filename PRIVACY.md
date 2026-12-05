@@ -1,5 +1,7 @@
 # Qriw Translate Privacy Policy
 
+<!-- Keep this policy in sync with public/privacy.html. -->
+
 **Last updated:** 5 December 2026
 
 Qriw Translate is a browser extension that translates text you select or type. This policy explains
@@ -28,6 +30,11 @@ When Qriw translates, it sends a POST request to
 Qriw does not send the page URL, page title, tab history, browsing activity, account details, or a
 user identifier. The request still carries the standard network metadata that any HTTPS request
 includes, such as your IP address and browser user agent. Qriw does not add an identifier to it.
+
+The bubble and toolbar popup also show an **Open in Google Translate** link. Qriw does not open it
+automatically. If you click it, your browser opens `https://translate.google.com/` in a new tab
+with the source text, source language, and target language in the URL. That URL may be saved in
+your browser history, and Google handles the request under its own privacy policy.
 
 Selected text can contain personal or sensitive information. Only translate text you are
 comfortable sending to Google.
@@ -75,15 +82,15 @@ endorsed by, or sponsored by Google. Google Translate is a trademark of Google L
 
 ## Permissions
 
-| Permission                       | Why Qriw needs it                                                                 |
-| -------------------------------- | --------------------------------------------------------------------------------- |
-| `storage`                        | Save preferences, excluded sites, and the welcome-dismissed flag.                 |
-| `contextMenus`                   | Add the right-click translation item.                                             |
-| `activeTab`                      | Give Qriw temporary access to the active tab when you invoke it.                  |
-| `clipboardWrite`                 | Copy the source text or translation when you press a copy button.                 |
-| Translation endpoint host access | Send requests only to `https://translate.googleapis.com/*`.                       |
-| `scripting` (Chrome build only)  | Read the current selection from frames when prefilling the toolbar popup.         |
-| Content script on all sites      | Show the icon and bubble on pages and read only the current selection when asked. |
+| Permission                       | Why Qriw needs it                                                                                                                                    |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `storage`                        | Save preferences, excluded sites, and the welcome-dismissed flag.                                                                                    |
+| `contextMenus`                   | Add the right-click translation item.                                                                                                                |
+| `activeTab`                      | Give Qriw temporary access to the active tab when you invoke it.                                                                                     |
+| `clipboardWrite`                 | Copy the source text or translation when you press a copy button.                                                                                    |
+| Translation endpoint host access | Send requests only to `https://translate.googleapis.com/*`.                                                                                          |
+| `scripting` (Chrome build only)  | Read the current selection from frames when prefilling the toolbar popup.                                                                            |
+| Content script on all sites      | Show the icon and bubble on pages. The selection is read locally to decide whether to show the icon and is sent only when you ask for a translation. |
 
 Qriw does not request access to `tabs`, `webRequest`, `webNavigation`, `notifications`, `offscreen`,
 `unlimitedStorage`, `downloads`, `history`, `bookmarks`, or `cookies`.

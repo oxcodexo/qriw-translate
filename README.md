@@ -121,23 +121,25 @@ Choose **Submit a New Add-on**, select the unlisted/self-distribution option, an
 
 The Firefox manifest declares `websiteContent` under `browser_specific_settings.gecko.data_collection_permissions.required` because selected or typed text is transmitted to the translation provider. No other data-collection categories are declared.
 
-| Permission                       | Why Qriw needs it                                                                 |
-| -------------------------------- | --------------------------------------------------------------------------------- |
-| `storage`                        | Save preferences, excluded sites, and the welcome-dismissed flag.                 |
-| `contextMenus`                   | Add the right-click translation item.                                             |
-| `activeTab`                      | Give Qriw temporary access to the active tab when you invoke it.                  |
-| `clipboardWrite`                 | Copy the source text or translation when you press a copy button.                 |
-| Translation endpoint host access | Send requests only to `https://translate.googleapis.com/*`.                       |
-| `scripting` (Chrome build only)  | Read the current selection from frames when prefilling the toolbar popup.         |
-| Content script on all sites      | Show the icon and bubble on pages and read only the current selection when asked. |
+| Permission                       | Why Qriw needs it                                                                                                                                    |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `storage`                        | Save preferences, excluded sites, and the welcome-dismissed flag.                                                                                    |
+| `contextMenus`                   | Add the right-click translation item.                                                                                                                |
+| `activeTab`                      | Give Qriw temporary access to the active tab when you invoke it.                                                                                     |
+| `clipboardWrite`                 | Copy the source text or translation when you press a copy button.                                                                                    |
+| Translation endpoint host access | Send requests only to `https://translate.googleapis.com/*`.                                                                                          |
+| `scripting` (Chrome build only)  | Read the current selection from frames when prefilling the toolbar popup.                                                                            |
+| Content script on all sites      | Show the icon and bubble on pages. The selection is read locally to decide whether to show the icon and is sent only when you ask for a translation. |
 
-Qriw does not request `tabs`, `webRequest`, `webNavigation`, `notifications`, `offscreen`, `unlimitedStorage`, `downloads`, `history`, `bookmarks`, or `cookies`. After `pnpm build`, run `pnpm audit:permissions` to check both built manifests for the expected permission set, the translation host, the Firefox `websiteContent` declaration, and any forbidden permission. You can also inspect `.output/firefox-mv2/manifest.json` directly.
+Qriw does not request `tabs`, `webRequest`, `webNavigation`, `notifications`, `offscreen`, `unlimitedStorage`, `downloads`, `history`, `bookmarks`, or `cookies`. After `pnpm build`, run `pnpm audit:permissions` to check both built manifests for the expected permission set (including optional permissions), the translation host, the Firefox `websiteContent` declaration, any other declared data categories, and any forbidden permission. You can also inspect `.output/firefox-mv2/manifest.json` directly.
 
 ## Privacy
 
 Qriw sends only the text you ask to translate, the source language, and the target language to `https://translate.googleapis.com/translate_a/single`. It does not send the page URL, page title, browsing history, or a user identifier. Text is sent when you click the icon, when automatic translation is enabled and a supported selection settles, when you use the right-click menu, or when you translate in the toolbar popup, including the one-time prefill of the current selection.
 
-Successful translations are kept in a memory-only LRU cache (about 50 entries for about 10 minutes) in the background context. No selected text or translation is written to extension storage, the browser history, analytics, or logs, and the cache disappears when the background context stops. Preferences are stored in browser storage: primary language, selection mode, and the same-language toggle use sync storage with a local fallback; excluded sites and the welcome flag stay local.
+The bubble and toolbar popup also show an **Open in Google Translate** link. Qriw does not open it automatically. Clicking it opens a new tab at `https://translate.google.com/` with the source text, source language, and target language in the URL. That URL may be saved in browser history, and Google handles the request under its own privacy policy.
+
+Successful translations are kept in a memory-only LRU cache (about 50 entries for about 10 minutes) in the background context. Qriw itself writes no selected text or translation to extension storage, the browser history, analytics, or logs, and the cache disappears when the background context stops. Preferences are stored in browser storage: primary language, selection mode, and the same-language toggle use sync storage with a local fallback; excluded sites and the welcome flag stay local.
 
 Google's endpoint is unofficial and may rate-limit, change, or block requests; Qriw surfaces those failures instead of hiding them. Qriw Translate is not affiliated with, endorsed by, or sponsored by Google. See [PRIVACY.md](./PRIVACY.md) and the privacy page linked from options for the full data flow.
 

@@ -15,19 +15,19 @@ const FORBIDDEN_PERMISSIONS = [
   'cookies',
 ];
 
-const BASE_PERMISSIONS = ['storage', 'contextMenus', 'activeTab', 'clipboardWrite'];
+const COMMON_PERMISSIONS = ['storage', 'contextMenus', 'activeTab', 'clipboardWrite'];
 
 const TARGETS = [
   {
     name: 'Firefox MV2',
     manifestPath: '.output/firefox-mv2/manifest.json',
-    required: BASE_PERMISSIONS,
+    required: COMMON_PERMISSIONS,
     requiresDataCollection: true,
   },
   {
     name: 'Chrome MV3',
     manifestPath: '.output/chrome-mv3/manifest.json',
-    required: [...BASE_PERMISSIONS, 'scripting'],
+    required: [...COMMON_PERMISSIONS, 'scripting'],
     requiresDataCollection: false,
   },
 ];
@@ -41,7 +41,16 @@ async function readManifest(path) {
 }
 
 function normalizedPermissions(manifest) {
-  return new Set([...(manifest.permissions ?? []), ...(manifest.host_permissions ?? [])]);
+  return new Set([
+    ...(manifest.permissions ?? []),
+    ...(manifest.host_permissions ?? []),
+    ...(manifest.optional_permissions ?? []),
+    ...(manifest.optional_host_permissions ?? []),
+  ]);
+}
+
+function declaredDataCollection(manifest) {
+  return manifest.browser_specific_settings?.gecko?.data_collection_permissions;
 }
 
 function auditTarget({ name, manifestPath, required, requiresDataCollection }, manifest) {
@@ -66,10 +75,23 @@ function auditTarget({ name, manifestPath, required, requiresDataCollection }, m
   }
 
   if (requiresDataCollection) {
-    const declared =
-      manifest.browser_specific_settings?.gecko?.data_collection_permissions?.required;
-    if (!Array.isArray(declared) || !declared.includes('websiteContent')) {
-      errors.push('missing websiteContent data-collection declaration');
+    const declared = declaredDataCollection(manifest);
+    const requiredData = declared?.required;
+    if (
+      !Array.isArray(requiredData) ||
+      requiredData.length !== 1 ||
+      requiredData[0] !== 'websiteContent'
+    ) {
+      errors.push('expected data_collection_permissions.required to be exactly ["websiteContent"]');
+    }
+
+    const optionalData = declared?.optional;
+    if (optionalData !== undefined && (!Array.isArray(optionalData) || optionalData.length > 0)) {
+      errors.push(
+        `unexpected optional data-collection categories: ${
+          Array.isArray(optionalData) ? optionalData.join(', ') : String(optionalData)
+        }`,
+      );
     }
   }
 
