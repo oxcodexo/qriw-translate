@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Qriw Translate</title>
+  </head>
+  <body>
+    <main class="popup">
+      <header class="popup-header">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span class="brand-title">Qriw Translate</span>
+        </div>
+        <button
+          id="open-options"
+          class="icon-button"
+          type="button"
+          aria-label="Open Qriw options"
+          title="Options"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            width="18"
+            height="18"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <circle cx="12" cy="12" r="3" />
+            <path
+              d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 .6 1.7 1.7 0 0 0-.4 1.1V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.6 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-.6-1 1.7 1.7 0 0 0-1.1-.4H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 8.6a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-.6 1.7 1.7 0 0 0 .4-1.1V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15.4 4.6a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.13.37.35.7.64.96.3.26.67.4 1.06.44H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51.6Z"
+            />
+          </svg>
+        </button>
+      </header>
+
+      <div class="language-row" role="group" aria-label="Translation languages">
+        <label class="language-control">
+          <span class="language-label">From</span>
+          <select
+            id="source-language"
+            class="language-select"
+            aria-label="Source language"
+          ></select>
+        </label>
+
+        <button
+          id="swap-languages"
+          class="swap-button"
+          type="button"
+          aria-label="Swap source and target languages"
+          title="Swap languages"
+          disabled
+        >
+          &#8646;
+        </button>
+
+        <label class="language-control">
+          <span class="language-label">To</span>
+          <select
+            id="target-language"
+            class="language-select"
+            aria-label="Target language"
+          ></select>
+        </label>
+      </div>
+
+      <div class="editor">
+        <label class="visually-hidden" for="source-text">Text to translate</label>
+        <textarea
+          id="source-text"
+          class="source-input"
+          rows="5"
+          maxlength="5000"
+          placeholder="Type or paste text to translate…"
+          spellcheck="false"
+          aria-describedby="char-count"
+        ></textarea>
+        <div class="editor-footer">
+          <span class="editor-meta">
+            <span id="char-count" class="char-count">0 / 5,000</span>
+            <span class="shortcut-hint">Ctrl/Cmd + Enter</span>
+          </span>
+          <button id="translate" class="primary-button" type="button">Translate</button>
+        </div>
+      </div>
+
+      <section
+        id="result"
+        class="result"
+        aria-label="Translation result"
+        aria-live="polite"
+      ></section>
+
+      <footer class="popup-footer">
+        <a id="google-link" class="google-link" target="_blank" rel="noopener noreferrer" hidden
+          >Open in Google Translate</a
+        >
+      </footer>
+    </main>
+
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

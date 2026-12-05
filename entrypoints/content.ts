@@ -1,7 +1,9 @@
 import { defineContentScript } from '#imports';
 import { browser } from 'wxt/browser';
 import { startContentUi } from '../src/content/app';
+import { readSelection } from '../src/content/selection';
 import { parseContextMenuMessage } from '../src/context-menu/protocol';
+import { isGetSelectionMessage } from '../src/popup/protocol';
 import { createBrowserSettingsRepository } from '../src/settings/browser';
 import { createDefaultSettings } from '../src/settings/repository';
 import type { Settings } from '../src/settings/types';
@@ -44,6 +46,11 @@ export default defineContentScript({
     if (!ui) return;
 
     browser.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+      if (isGetSelectionMessage(message)) {
+        sendResponse({ text: readSelection(document)?.text ?? '' });
+        return false;
+      }
+
       const parsed = parseContextMenuMessage(message);
       if (!parsed) return false;
       ui.translateFromContextMenu(parsed.text);
