@@ -32,11 +32,11 @@ export interface ContentUiController {
   /**
    * Opens the bubble for an explicit manual translation. This path ignores
    * the automatic selection policy, including exclusions and the icon mode,
-   * because the user asked for it from the context menu. The live frame
-   * selection supplies the text and anchor; `fallbackText` is used when the
-   * selection has already collapsed.
+   * because the user asked for it from the context menu. The text sent by the
+   * menu is authoritative; the live frame selection is only used to anchor
+   * the bubble when it is still available.
    */
-  translateFromContextMenu(fallbackText: string): void;
+  translateFromContextMenu(text: string): void;
 }
 
 function isSelectionKey(event: KeyboardEvent): boolean {
@@ -199,21 +199,21 @@ export function startContentUi({
     };
   };
 
-  const translateFromContextMenu = (fallbackText: string): void => {
+  const translateFromContextMenu = (text: string): void => {
     const snapshot = readSelection(doc);
-    const text = (snapshot?.text ?? fallbackText).trim();
-    if (!text) return;
+    const selectedText = text.trim();
+    if (!selectedText) return;
 
     const endpoint = snapshot?.endpoint ?? fallbackEndpoint();
     dismiss();
 
-    if (isTextTooLong(text)) {
+    if (isTextTooLong(selectedText)) {
       showLimitNotice(TEXT_TOO_LONG_MESSAGE, endpoint);
       return;
     }
 
     lastRange = snapshot?.range.cloneRange() ?? null;
-    ui.showIcon(text, endpoint);
+    ui.showIcon(selectedText, endpoint);
     ui.openBubble();
   };
 

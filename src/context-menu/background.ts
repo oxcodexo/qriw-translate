@@ -8,6 +8,7 @@ import {
 
 export const CONTEXT_MENU_WARNING_TITLE = "Qriw can't translate the selection on this page.";
 export const CONTEXT_MENU_WARNING_DURATION_MS = 4000;
+const ACTION_DEFAULT_TITLE = 'Qriw Translate';
 
 export interface ContextMenuProperties {
   id: string;
@@ -134,7 +135,7 @@ export function registerContextMenu({
       tabId,
       setTimeout(() => {
         warningTimers.delete(tabId);
-        setActionState(action, '', CONTEXT_MENU_TITLE, tabId);
+        setActionState(action, '', ACTION_DEFAULT_TITLE, tabId);
       }, CONTEXT_MENU_WARNING_DURATION_MS),
     );
   };

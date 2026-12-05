@@ -13,7 +13,6 @@ import {
 } from './background';
 import {
   CONTEXT_MENU_ID,
-  CONTEXT_MENU_TITLE,
   CONTEXT_TRANSLATE_MESSAGE,
   type ContextMenuTranslateMessage,
 } from './protocol';
@@ -260,7 +259,7 @@ describe('registerContextMenu', () => {
     vi.advanceTimersByTime(CONTEXT_MENU_WARNING_DURATION_MS);
 
     expect(badges.at(-1)).toEqual({ text: '', tabId: 5 });
-    expect(titles.at(-1)).toEqual({ title: CONTEXT_MENU_TITLE, tabId: 5 });
+    expect(titles.at(-1)).toEqual({ title: 'Qriw Translate', tabId: 5 });
   });
 
   it('warns when the content script does not acknowledge the message', async () => {
