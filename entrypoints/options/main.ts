@@ -163,6 +163,14 @@ function renderExcludedSites(): void {
   excludedEmpty.hidden = settings.excludedSites.length > 0;
 }
 
+function renderAll(): void {
+  updateSelectedLanguage();
+  renderLanguages(searchInput.value);
+  renderSelectionControls();
+  renderExcludedSites();
+  renderWelcome();
+}
+
 function showStatus(message: string, state: 'saved' | 'error'): void {
   saveStatus.textContent = message;
   saveStatus.dataset.state = state;
@@ -230,10 +238,10 @@ function showResetConfirmation(): void {
   resetConfirmButton.focus();
 }
 
-function hideResetConfirmation(focusTrigger: boolean): void {
+function hideResetConfirmation(): void {
   resetConfirmation.hidden = true;
   resetButton.hidden = false;
-  if (focusTrigger) resetButton.focus();
+  resetButton.focus();
 }
 
 async function resetSettings(): Promise<void> {
@@ -247,12 +255,8 @@ async function resetSettings(): Promise<void> {
     }
 
     settings = next;
-    hideResetConfirmation(true);
-    updateSelectedLanguage();
-    renderLanguages(searchInput.value);
-    renderSelectionControls();
-    renderExcludedSites();
-    renderWelcome();
+    hideResetConfirmation();
+    renderAll();
     showStatus('Settings reset', 'saved');
   });
 }
@@ -304,11 +308,7 @@ async function init(): Promise<void> {
     showStatus("Couldn't load settings. Reload the page to try again.", 'error');
   }
 
-  updateSelectedLanguage();
-  renderLanguages('');
-  renderSelectionControls();
-  renderExcludedSites();
-  renderWelcome();
+  renderAll();
 }
 
 searchInput.addEventListener('input', () => {
@@ -342,7 +342,7 @@ welcomeDismissButton.addEventListener('click', () => {
 resetButton.addEventListener('click', showResetConfirmation);
 
 resetCancelButton.addEventListener('click', () => {
-  hideResetConfirmation(true);
+  hideResetConfirmation();
 });
 
 resetConfirmButton.addEventListener('click', () => {
@@ -352,7 +352,7 @@ resetConfirmButton.addEventListener('click', () => {
 resetConfirmation.addEventListener('keydown', (event) => {
   if (event.key !== 'Escape') return;
   event.preventDefault();
-  hideResetConfirmation(true);
+  hideResetConfirmation();
 });
 
 excludedInput.addEventListener('input', () => {
