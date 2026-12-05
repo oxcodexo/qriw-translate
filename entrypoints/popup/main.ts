@@ -1,13 +1,17 @@
 import { browser } from 'wxt/browser';
 import {
   AUTO_SOURCE,
+  createBubbleLanguageState,
   resolvedSourceLanguage,
   swapTranslation,
+  withDetectedSource,
+  withSourceLanguage,
+  withTargetLanguage,
   type BubbleLanguageState,
 } from '../../src/content/bubble-languages';
 import { copyText } from '../../src/content/clipboard';
 import { createQriwMark } from '../../src/content/mark';
-import { buildDictionaryEntries, googleTranslateUrl } from '../../src/content/result';
+import { googleTranslateUrl } from '../../src/content/result';
 import { selectVoice } from '../../src/content/speech';
 import { LANGUAGES } from '../../src/language/catalog';
 import { languageDisplayName } from '../../src/language/display-name';
@@ -53,9 +57,7 @@ const client = createTranslationClient({
 const prefillApi = createPrefillApi();
 
 let settings: Settings = createDefaultSettings();
-let source = AUTO_SOURCE;
-let target = settings.primaryLanguage;
-let detectedSource = '';
+let languages: BubbleLanguageState = createBubbleLanguageState(settings.primaryLanguage);
 let translationText = '';
 let lastRequest: TranslationRequest | null = null;
 let activeRequest: AbortController | null = null;
@@ -92,16 +94,12 @@ function createPrefillApi(): SelectionPrefillApi {
   };
 }
 
-function currentLanguages(): BubbleLanguageState {
-  return { source, target, detectedSource };
-}
-
 function resolvedSource(): string {
-  return resolvedSourceLanguage(currentLanguages());
+  return resolvedSourceLanguage(languages);
 }
 
 function currentRequest(): TranslationRequest {
-  return { text: sourceText.value, source, target };
+  return { text: sourceText.value, source: languages.source, target: languages.target };
 }
 
 function setText(text: string): void {
@@ -113,7 +111,7 @@ function setText(text: string): void {
 
 function updateCounter(length = sourceText.value.length): void {
   charCount.textContent = `${length.toLocaleString('en-US')} / ${MAX_TEXT_LENGTH.toLocaleString('en-US')}`;
-  charCount.dataset.state = length >= MAX_TEXT_LENGTH ? 'limit' : '';
+  charCount.dataset.state = length > MAX_TEXT_LENGTH ? 'limit' : '';
 }
 
 function languageOption(language: (typeof LANGUAGES)[number]): HTMLOptionElement {
@@ -132,9 +130,11 @@ function updateDetectedSourceLabel(): void {
   const autoOption = sourceSelect.options.item(0);
   if (!autoOption || autoOption.value !== AUTO_SOURCE) return;
 
-  const detectedName = languageDisplayName(detectedSource);
+  const detectedName = languageDisplayName(languages.detectedSource);
   autoOption.textContent =
-    source === AUTO_SOURCE && detectedName ? `${detectedName} (detected)` : 'Detect language';
+    languages.source === AUTO_SOURCE && detectedName
+      ? `${detectedName} (detected)`
+      : 'Detect language';
 }
 
 function populateLanguageControls(): void {
@@ -142,10 +142,10 @@ function populateLanguageControls(): void {
   for (const language of LANGUAGES) sourceSelect.append(languageOption(language));
   targetSelect.replaceChildren(...LANGUAGES.map(languageOption));
 
-  ensureLanguageOption(sourceSelect, source);
-  ensureLanguageOption(targetSelect, target);
-  sourceSelect.value = source;
-  targetSelect.value = target;
+  ensureLanguageOption(sourceSelect, languages.source);
+  ensureLanguageOption(targetSelect, languages.target);
+  sourceSelect.value = languages.source;
+  targetSelect.value = languages.target;
   updateDetectedSourceLabel();
 }
 
@@ -162,7 +162,7 @@ function clearCopyTimer(): void {
 
 function resetTranslation(): void {
   translationText = '';
-  detectedSource = '';
+  languages = withDetectedSource(languages, '');
   lastRequest = null;
   listenButton = null;
   clearCopyTimer();
@@ -220,58 +220,10 @@ function renderError(error: TranslationError): void {
   updateSwapState();
 }
 
-function createDictionarySection(translation: TranslationResult): HTMLElement | null {
-  const entries = buildDictionaryEntries(translation.dictionary, translation.definitions);
-  if (entries.length === 0) return null;
-
-  const section = document.createElement('section');
-  section.className = 'dictionary';
-  section.setAttribute('aria-label', 'Dictionary');
-
-  const title = document.createElement('p');
-  title.className = 'dictionary-title';
-  title.textContent = 'Dictionary';
-  section.append(title);
-
-  for (const entry of entries) {
-    const group = document.createElement('div');
-    group.className = 'dictionary-entry';
-
-    const partOfSpeech = document.createElement('p');
-    partOfSpeech.className = 'part-of-speech';
-    partOfSpeech.textContent = entry.partOfSpeech;
-    group.append(partOfSpeech);
-
-    if (entry.terms.length > 0) {
-      const terms = document.createElement('p');
-      terms.className = 'terms';
-      terms.setAttribute('dir', 'auto');
-      terms.textContent = entry.terms.join(' · ');
-      group.append(terms);
-    }
-
-    if (entry.definitions.length > 0) {
-      const definitions = document.createElement('ol');
-      definitions.className = 'definitions';
-      definitions.setAttribute('dir', 'auto');
-      for (const definition of entry.definitions) {
-        const item = document.createElement('li');
-        item.textContent = definition;
-        definitions.append(item);
-      }
-      group.append(definitions);
-    }
-
-    section.append(group);
-  }
-
-  return section;
-}
-
 function renderTranslation(translation: TranslationResult): void {
   resetTranslation();
   translationText = translation.translation;
-  detectedSource = translation.detectedSource;
+  languages = withDetectedSource(languages, translation.detectedSource);
   updateDetectedSourceLabel();
 
   const section = document.createElement('section');
@@ -308,7 +260,7 @@ function renderTranslation(translation: TranslationResult): void {
   listen.setAttribute('aria-label', 'Listen to translation');
   listen.hidden = true;
   listen.addEventListener('click', () => {
-    speak(translationText, target);
+    speak(translationText, languages.target);
   });
   listenButton = listen;
 
@@ -318,28 +270,15 @@ function renderTranslation(translation: TranslationResult): void {
   const text = document.createElement('p');
   text.className = 'translation-text';
   text.setAttribute('dir', 'auto');
-  if (target) text.lang = target;
+  if (languages.target) text.lang = languages.target;
   text.textContent = translation.translation;
 
   section.append(header, text);
-  if (translation.targetRomanization) {
-    const romanization = document.createElement('p');
-    romanization.className = 'romanization';
-    romanization.setAttribute('dir', 'auto');
-    romanization.textContent = translation.targetRomanization;
-    section.append(romanization);
-  }
-
-  const dictionary = createDictionarySection(translation);
-  if (dictionary) {
-    resultRegion.replaceChildren(section, dictionary);
-  } else {
-    resultRegion.replaceChildren(section);
-  }
+  resultRegion.replaceChildren(section);
   resultRegion.removeAttribute('aria-busy');
 
   if (translationText.trim()) {
-    googleLink.href = googleTranslateUrl(sourceText.value, resolvedSource(), target);
+    googleLink.href = googleTranslateUrl(sourceText.value, resolvedSource(), languages.target);
     googleLink.hidden = false;
   }
 
@@ -389,7 +328,8 @@ function refreshListenButton(): void {
 
   const supported = typeof SpeechSynthesisUtterance !== 'undefined';
   const voices = window.speechSynthesis?.getVoices() ?? [];
-  listenButton.hidden = !supported || !target || selectVoice(voices, target) === null;
+  listenButton.hidden =
+    !supported || !languages.target || selectVoice(voices, languages.target) === null;
 }
 
 function speak(text: string, language: string): void {
@@ -453,7 +393,7 @@ async function translate(request: TranslationRequest): Promise<void> {
 
     renderError(translationError);
     if (translationError.detectedSource) {
-      detectedSource = translationError.detectedSource;
+      languages = withDetectedSource(languages, translationError.detectedSource);
       updateDetectedSourceLabel();
     }
   } finally {
@@ -485,13 +425,6 @@ function onSourceInput(): void {
   cancelDebounce();
   cancelActiveRequest();
 
-  if (sourceText.value.length > MAX_TEXT_LENGTH) {
-    const caret = sourceText.selectionStart;
-    sourceText.value = sourceText.value.slice(0, MAX_TEXT_LENGTH);
-    const nextCaret = Math.min(caret, MAX_TEXT_LENGTH);
-    sourceText.setSelectionRange(nextCaret, nextCaret);
-  }
-
   updateCounter();
   resetTranslation();
   resultRegion.replaceChildren();
@@ -499,6 +432,10 @@ function onSourceInput(): void {
 
   if (!sourceText.value.trim()) {
     renderEmpty();
+    return;
+  }
+  if (isTextTooLong(sourceText.value)) {
+    renderError(new TranslationError('too-long'));
     return;
   }
   scheduleTranslation();
@@ -512,6 +449,18 @@ async function loadSettings(): Promise<Settings> {
   }
 }
 
+function setControlsEnabled(enabled: boolean): void {
+  sourceSelect.disabled = !enabled;
+  targetSelect.disabled = !enabled;
+  sourceText.disabled = !enabled;
+  translateButton.disabled = !enabled;
+  if (enabled) {
+    updateSwapState();
+  } else {
+    swapButton.disabled = true;
+  }
+}
+
 async function init(): Promise<void> {
   const brandMark = document.querySelector<HTMLElement>('.brand-mark');
   brandMark?.append(createQriwMark(document));
@@ -520,11 +469,12 @@ async function init(): Promise<void> {
   updateCounter();
   renderEmpty();
   attachSpeech();
-  sourceText.focus({ preventScroll: true });
 
   settings = await loadSettings();
-  target = settings.primaryLanguage;
+  languages = createBubbleLanguageState(settings.primaryLanguage);
   populateLanguageControls();
+  setControlsEnabled(true);
+  sourceText.focus({ preventScroll: true });
 
   const selection = await readActiveTabSelection(prefillApi);
   if (userEdited || prefillStarted || !selection) return;
@@ -542,27 +492,23 @@ async function init(): Promise<void> {
 }
 
 sourceSelect.addEventListener('change', () => {
-  source = sourceSelect.value;
-  detectedSource = '';
+  languages = withDetectedSource(withSourceLanguage(languages, sourceSelect.value), '');
   updateDetectedSourceLabel();
   retranslate();
 });
 
 targetSelect.addEventListener('change', () => {
   // This is a per-popup override; the saved primary language is untouched.
-  target = targetSelect.value;
-  detectedSource = '';
+  languages = withDetectedSource(withTargetLanguage(languages, targetSelect.value), '');
   updateDetectedSourceLabel();
   retranslate();
 });
 
 swapButton.addEventListener('click', () => {
-  const request = swapTranslation(currentLanguages(), translationText);
+  const request = swapTranslation(languages, translationText);
   if (!request) return;
 
-  source = request.source;
-  target = request.target;
-  detectedSource = '';
+  languages = { source: request.source, target: request.target, detectedSource: '' };
   populateLanguageControls();
   setText(request.text);
   userEdited = true;

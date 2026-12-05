@@ -1,3 +1,4 @@
+import { isRecord } from '../shared/records';
 import {
   GET_SELECTION_MESSAGE,
   parseSelectionResponse,
@@ -31,10 +32,6 @@ export interface SelectionScriptingApi {
 export interface SelectionPrefillApi {
   tabs: SelectionTabsApi;
   scripting?: SelectionScriptingApi | undefined;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
 }
 
 /**

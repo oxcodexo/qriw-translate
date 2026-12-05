@@ -1,3 +1,4 @@
+import { isRecord } from '../shared/records';
 import {
   createAbortError,
   isAbortError,
@@ -72,10 +73,6 @@ export interface TranslationClient {
 export interface TranslationClientOptions {
   sendMessage: (message: TranslationRequestMessage) => Promise<unknown>;
   createRequestId?: () => string;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
 }
 
 function isWireError(value: unknown): value is WireTranslationError {

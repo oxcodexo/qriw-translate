@@ -1,3 +1,5 @@
+import { isRecord } from '../shared/records';
+
 export const GET_SELECTION_MESSAGE = 'qriw:get-selection' as const;
 
 export interface GetSelectionMessage {
@@ -6,10 +8,6 @@ export interface GetSelectionMessage {
 
 export interface SelectionResponse {
   text: string;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
 }
 
 export function isGetSelectionMessage(value: unknown): value is GetSelectionMessage {

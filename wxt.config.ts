@@ -17,6 +17,7 @@ export default defineConfig({
       'storage',
       'contextMenus',
       'activeTab',
+      'clipboardWrite',
       ...(browser === 'chrome' ? ['scripting'] : []),
     ],
     host_permissions: ['https://translate.googleapis.com/*'],

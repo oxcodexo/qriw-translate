@@ -183,6 +183,10 @@ button {
   text-overflow: ellipsis;
 }
 
+.language-select:disabled {
+  opacity: 0.6;
+}
+
 .swap-button {
   display: grid;
   flex: 0 0 auto;
@@ -240,6 +244,10 @@ button {
   outline-offset: 0;
 }
 
+.source-input:disabled {
+  opacity: 0.7;
+}
+
 .editor-footer {
   display: flex;
   align-items: center;
@@ -284,8 +292,13 @@ button {
   font-weight: 700;
 }
 
-.primary-button:hover {
+.primary-button:hover:not(:disabled) {
   background: var(--accent-strong);
+}
+
+.primary-button:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 .result {
@@ -399,66 +412,6 @@ button {
   line-height: 1.5;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
-}
-
-.romanization {
-  margin: 0;
-  color: var(--muted);
-  font-size: 12px;
-  font-style: italic;
-  line-height: 1.45;
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
-}
-
-.dictionary {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 12px;
-  padding-top: 10px;
-  border-top: 1px solid var(--border);
-}
-
-.dictionary-title {
-  margin: 0;
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-}
-
-.dictionary-entry {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.part-of-speech {
-  margin: 0;
-  color: var(--muted);
-  font-size: 12px;
-  font-style: italic;
-}
-
-.terms {
-  margin: 0;
-  color: var(--text);
-  font-size: 13px;
-  overflow-wrap: anywhere;
-}
-
-.definitions {
-  margin: 0;
-  padding-inline-start: 18px;
-  color: var(--text);
-  font-size: 13px;
-  line-height: 1.45;
-}
-
-.definitions li + li {
-  margin-top: 2px;
 }
 
 .popup-footer {

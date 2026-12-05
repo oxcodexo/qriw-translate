@@ -1,3 +1,5 @@
+import { isRecord } from '../shared/records';
+
 export const CONTEXT_MENU_ID = 'qriw-translate-selection';
 export const CONTEXT_MENU_TITLE = 'Translate selection with Qriw';
 export const CONTEXT_TRANSLATE_MESSAGE = 'qriw:translate-selection';
@@ -9,10 +11,6 @@ export interface ContextMenuTranslateMessage {
 
 export interface ContextMenuTranslateAck {
   ok: true;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
 }
 
 export function parseContextMenuMessage(value: unknown): ContextMenuTranslateMessage | null {

@@ -46,6 +46,7 @@
             id="source-language"
             class="language-select"
             aria-label="Source language"
+            disabled
           ></select>
         </label>
 
@@ -66,6 +67,7 @@
             id="target-language"
             class="language-select"
             aria-label="Target language"
+            disabled
           ></select>
         </label>
       </div>
@@ -76,17 +78,18 @@
           id="source-text"
           class="source-input"
           rows="5"
-          maxlength="5000"
+          dir="auto"
           placeholder="Type or paste text to translate…"
           spellcheck="false"
           aria-describedby="char-count"
+          disabled
         ></textarea>
         <div class="editor-footer">
           <span class="editor-meta">
             <span id="char-count" class="char-count">0 / 5,000</span>
             <span class="shortcut-hint">Ctrl/Cmd + Enter</span>
           </span>
-          <button id="translate" class="primary-button" type="button">Translate</button>
+          <button id="translate" class="primary-button" type="button" disabled>Translate</button>
         </div>
       </div>
 
