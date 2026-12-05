@@ -349,11 +349,16 @@ resetConfirmButton.addEventListener('click', () => {
   void resetSettings();
 });
 
-resetConfirmation.addEventListener('keydown', (event) => {
-  if (event.key !== 'Escape') return;
-  event.preventDefault();
-  hideResetConfirmation();
-});
+document.addEventListener(
+  'keydown',
+  (event) => {
+    if (event.key !== 'Escape' || resetConfirmation.hidden) return;
+    event.preventDefault();
+    event.stopPropagation();
+    hideResetConfirmation();
+  },
+  true,
+);
 
 excludedInput.addEventListener('input', () => {
   if (excludedError.textContent) showExcludedError('');

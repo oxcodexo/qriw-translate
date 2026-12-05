@@ -8,7 +8,6 @@
   --hover: #f3f4f6;
   --accent: #0f766e;
   --accent-text: #ffffff;
-  --accent-soft: #ecfdf5;
   --error: #b91c1c;
   font-family:
     system-ui,
@@ -30,7 +29,6 @@
     --hover: #1f2937;
     --accent: #2dd4bf;
     --accent-text: #042f2e;
-    --accent-soft: #0b2f2c;
     --error: #fca5a5;
   }
 }
@@ -114,7 +112,7 @@ h2 {
   padding: 18px 20px;
   border: 1px solid var(--accent);
   border-radius: 12px;
-  background: var(--accent-soft);
+  background: var(--hover);
 }
 
 .welcome[hidden] {
