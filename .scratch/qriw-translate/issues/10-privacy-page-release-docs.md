@@ -28,3 +28,9 @@ Delivered in `49b7ba5` (`Add privacy page and release docs`) with review fixes i
 - The privacy page and PRIVACY.md agree on what is sent, when it is sent, what is stored, the memory-only cache, the unofficial-provider risk, permissions, and the user-initiated Google Translate link. That link places the source text in the new tab's URL, which the privacy docs disclose.
 - README documents development, both builds, temporary loading (including the Flatpak archive path), AMO unlisted signing by API or upload, the placeholder ID `qriw-translate@qriw.dev` that must become unique and stable before signing, and the permission/data-collection audit.
 - `LICENSE` contains the MIT license, and `PRIVACY.md` is at the repo root. AMO signing remains deferred until credentials exist.
+
+**2026-12-05 — Release-verification fix.**
+
+Release verification found the in-extension privacy page was missing the Firefox `websiteContent` data-collection declaration that `PRIVACY.md` already carried, so the "privacy page and PRIVACY.md agree" criterion was incomplete. `83dc04a` adds the paragraph to `public/privacy.html`, which is copied into both builds and the Firefox archive.
+
+Rechecked in Firefox 161 and Zen 1.25b: the options About section links to `privacy.html`, the bundled page loads with the declaration and a back link, and `unzip -p .output/qriw-firefox.xpi privacy.html` contains it.

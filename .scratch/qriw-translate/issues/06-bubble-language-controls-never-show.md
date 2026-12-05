@@ -28,3 +28,9 @@ Verification: `pnpm check` (156 tests, 13 files), `pnpm build` (Chrome MV3 + Fir
 
 Commits: `1ebb867` (implementation), `de8f225` (review fixes).
 
+**2026-12-05 — Release-verification fix.**
+
+Release verification found that choosing a language in Firefox dismissed the bubble: removing the picker dropped focus to the document, Firefox collapsed the page selection, and the selection-change handler dismissed the bubble. `778904a` restored focus for the selection path, and `39860f6` completed it by making every picker close restore focus to the trigger after the language label updates — including swap and in-bubble actions while the picker is open.
+
+Rechecked in Firefox 161 and Zen 1.25b with `pnpm check` (181 tests) and the packaged MV2 build: extras harness 15/15 in both, including choosing a language, swapping with a picker open, and clicking Copy with a picker open; the full matrix remained 27/27 in both.
+
