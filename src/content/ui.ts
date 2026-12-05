@@ -241,7 +241,7 @@ export class QriwUi {
   closeBubble(): void {
     if (!this.bubble) return;
 
-    this.closeLanguagePicker(false);
+    this.closeLanguagePicker();
     this.stopSpeech();
     this.clearCopyTimers();
     this.bubble.remove();
@@ -409,7 +409,7 @@ export class QriwUi {
 
   private toggleLanguagePicker(kind: LanguagePickerKind): void {
     if (this.openPickerKind === kind) {
-      this.closeLanguagePicker(true);
+      this.closeLanguagePicker();
       return;
     }
     this.openLanguagePicker(kind);
@@ -477,7 +477,7 @@ export class QriwUi {
       if (event.key === 'Escape') {
         event.preventDefault();
         event.stopPropagation();
-        this.closeLanguagePicker(true);
+        this.closeLanguagePicker();
         return;
       }
       if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
@@ -542,7 +542,7 @@ export class QriwUi {
     return button;
   }
 
-  private closeLanguagePicker(focusButton: boolean): void {
+  private closeLanguagePicker(): void {
     const kind = this.openPickerKind;
     if (!kind) return;
 
@@ -551,7 +551,9 @@ export class QriwUi {
     this.updateLanguageRow();
     this.positionBubble();
 
-    if (!focusButton) return;
+    // Firefox collapses the page selection when focus falls to the document,
+    // and the selectionchange handler dismisses the bubble on a collapsed
+    // selection. Keep focus on the trigger after tearing the picker down.
     const button = kind === 'source' ? this.sourceLanguageButton : this.targetLanguageButton;
     button?.focus({ preventScroll: true });
   }
@@ -563,14 +565,13 @@ export class QriwUi {
     const next =
       kind === 'source' ? withSourceLanguage(languages, code) : withTargetLanguage(languages, code);
     const changed = next.source !== languages.source || next.target !== languages.target;
-    // Return focus to the language button instead of letting it fall to the
-    // document when the picker is removed. A focus drop outside the bubble
-    // dismisses it before the new translation can run.
-    this.closeLanguagePicker(true);
+    if (changed) {
+      this.setLanguages(next);
+      this.positionBubble();
+    }
+    this.closeLanguagePicker();
     if (!changed) return;
 
-    this.setLanguages(next);
-    this.positionBubble();
     this.handlers.onTranslate({
       text: this.selectedText,
       source: next.source,
@@ -585,7 +586,6 @@ export class QriwUi {
     const request = swapTranslation(languages, this.translationText);
     if (!request) return;
 
-    this.closeLanguagePicker(false);
     this.selectedText = request.text;
     this.translationText = '';
     if (this.source) this.source.textContent = request.text;
@@ -596,6 +596,7 @@ export class QriwUi {
       target: request.target,
       detectedSource: '',
     });
+    this.closeLanguagePicker();
     this.positionBubble();
     this.handlers.onTranslate(request);
   }
@@ -987,7 +988,7 @@ export class QriwUi {
       if (this.pickerHost && path.includes(this.pickerHost)) return;
       if (this.sourceLanguageButton && path.includes(this.sourceLanguageButton)) return;
       if (this.targetLanguageButton && path.includes(this.targetLanguageButton)) return;
-      this.closeLanguagePicker(false);
+      this.closeLanguagePicker();
     });
 
     body.append(languageRow, pickerHost, sourceSection, result);
