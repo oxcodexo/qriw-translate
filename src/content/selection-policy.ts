@@ -1,10 +1,11 @@
 import { getLanguage, normalizeLanguageCode, type ScriptCode } from '../language/catalog';
 import { baseLanguageCode } from '../language/code';
 import type { SelectionMode } from '../settings/types';
+import { MAX_TEXT_LENGTH, TEXT_TOO_LONG_MESSAGE } from '../translation/limits';
 
-export const MAX_SELECTION_LENGTH = 5000;
+export const MAX_SELECTION_LENGTH = MAX_TEXT_LENGTH;
 
-export const SELECTION_TOO_LONG_MESSAGE = 'Selection is too long (max 5,000 characters).';
+export const SELECTION_TOO_LONG_MESSAGE = TEXT_TOO_LONG_MESSAGE;
 
 /**
  * Everything the automatic selection behavior needs to make its decision.

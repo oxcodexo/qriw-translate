@@ -1,4 +1,5 @@
 import { languageDisplayName } from '../language/display-name';
+import { TEXT_TOO_LONG_MESSAGE } from './limits';
 
 export const TRANSLATION_ERROR_CODES = [
   'network',
@@ -25,7 +26,7 @@ const MESSAGES: Record<Exclude<TranslationErrorCode, 'same-language'>, string> =
   'rate-limit': 'Google is rate-limiting Qriw. Wait a moment and try again.',
   'unsupported-language': "This language isn't supported by the current provider.",
   'empty-text': '',
-  'too-long': 'Selection is too long (max 5,000 characters).',
+  'too-long': TEXT_TOO_LONG_MESSAGE,
   'malformed-response': 'The translation service returned an unexpected response.',
   unknown: 'The translation service returned an unexpected response.',
 };

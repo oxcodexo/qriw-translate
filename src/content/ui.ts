@@ -92,27 +92,7 @@ export class QriwUi {
       this.icon = icon;
     }
 
-    const width = this.viewportWidth();
-    const height = this.viewportHeight();
-    const horizontalAnchor = endpoint.rtl
-      ? endpoint.x - ICON_OFFSET - ICON_SIZE
-      : endpoint.x + ICON_OFFSET;
-    const left = clamp(
-      horizontalAnchor,
-      VIEWPORT_MARGIN,
-      Math.max(VIEWPORT_MARGIN, width - VIEWPORT_MARGIN - ICON_SIZE),
-    );
-    const verticalAnchor = endpoint.above
-      ? endpoint.y - ICON_OFFSET - ICON_SIZE
-      : endpoint.y + ICON_OFFSET;
-    const top = clamp(
-      verticalAnchor,
-      VIEWPORT_MARGIN,
-      Math.max(VIEWPORT_MARGIN, height - VIEWPORT_MARGIN - ICON_SIZE),
-    );
-
-    icon.style.left = `${left}px`;
-    icon.style.top = `${top}px`;
+    this.placeAtSelection(icon, endpoint, ICON_SIZE, ICON_SIZE);
   }
 
   /**
@@ -140,27 +120,7 @@ export class QriwUi {
     }
     notice.textContent = message;
 
-    const width = notice.offsetWidth;
-    const height = notice.offsetHeight;
-    const horizontalAnchor = endpoint.rtl
-      ? endpoint.x - ICON_OFFSET - width
-      : endpoint.x + ICON_OFFSET;
-    const left = clamp(
-      horizontalAnchor,
-      VIEWPORT_MARGIN,
-      Math.max(VIEWPORT_MARGIN, this.viewportWidth() - VIEWPORT_MARGIN - width),
-    );
-    const verticalAnchor = endpoint.above
-      ? endpoint.y - ICON_OFFSET - height
-      : endpoint.y + ICON_OFFSET;
-    const top = clamp(
-      verticalAnchor,
-      VIEWPORT_MARGIN,
-      Math.max(VIEWPORT_MARGIN, this.viewportHeight() - VIEWPORT_MARGIN - height),
-    );
-
-    notice.style.left = `${left}px`;
-    notice.style.top = `${top}px`;
+    this.placeAtSelection(notice, endpoint, notice.offsetWidth, notice.offsetHeight);
     notice.style.visibility = '';
   }
 
@@ -723,6 +683,33 @@ export class QriwUi {
     this.footer = footer;
     this.translateLink = translateLink;
     return bubble;
+  }
+
+  private placeAtSelection(
+    element: HTMLElement,
+    endpoint: SelectionEndpoint,
+    width: number,
+    height: number,
+  ): void {
+    const horizontalAnchor = endpoint.rtl
+      ? endpoint.x - ICON_OFFSET - width
+      : endpoint.x + ICON_OFFSET;
+    const left = clamp(
+      horizontalAnchor,
+      VIEWPORT_MARGIN,
+      Math.max(VIEWPORT_MARGIN, this.viewportWidth() - VIEWPORT_MARGIN - width),
+    );
+    const verticalAnchor = endpoint.above
+      ? endpoint.y - ICON_OFFSET - height
+      : endpoint.y + ICON_OFFSET;
+    const top = clamp(
+      verticalAnchor,
+      VIEWPORT_MARGIN,
+      Math.max(VIEWPORT_MARGIN, this.viewportHeight() - VIEWPORT_MARGIN - height),
+    );
+
+    element.style.left = `${left}px`;
+    element.style.top = `${top}px`;
   }
 
   private viewportWidth(): number {

@@ -6,7 +6,8 @@ import {
   TranslationError,
   type TranslationErrorCode,
 } from './errors';
-import { MAX_TEXT_LENGTH, type TranslationService } from './service';
+import { MAX_TEXT_LENGTH } from './limits';
+import type { TranslationService } from './service';
 import type { TranslationRequest, TranslationResult } from './types';
 
 export const TRANSLATE_REQUEST = 'qriw:translate' as const;

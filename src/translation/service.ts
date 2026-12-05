@@ -2,9 +2,9 @@ import { baseLanguageCode } from '../language/code';
 import { createAbortError, isAbortError, toTranslationError, TranslationError } from './errors';
 import { CACHE_LIMIT, CACHE_TTL_MS, TranslationCache, translationCacheKey } from './cache';
 import { createGoogleTranslationProvider } from './google-provider';
+import { MAX_TEXT_LENGTH } from './limits';
 import type { TranslationRequest, TranslationResult } from './types';
 
-export const MAX_TEXT_LENGTH = 5000;
 export const REQUEST_TIMEOUT_MS = 15_000;
 export const RETRY_DELAY_MS = 250;
 
