@@ -100,6 +100,36 @@ export const qriwStyles = `
   pointer-events: none;
 }
 
+.qriw-notice {
+  position: fixed;
+  max-width: min(280px, calc(100vw - 16px));
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--qriw-border);
+  border-radius: 8px;
+  background: var(--qriw-surface);
+  color: var(--qriw-error);
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.18),
+    0 2px 8px rgba(0, 0, 0, 0.08);
+  font-size: 12px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  animation: qriw-notice-in 120ms ease-out;
+}
+
+@keyframes qriw-notice-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
 .qriw-bubble {
   position: fixed;
   display: flex;
@@ -470,6 +500,10 @@ export const qriwStyles = `
 
 @media (prefers-reduced-motion: reduce) {
   .qriw-bubble {
+    animation: none;
+  }
+
+  .qriw-notice {
     animation: none;
   }
 

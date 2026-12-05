@@ -31,6 +31,7 @@ export class QriwUi {
   private host: HTMLElement | null = null;
   private root: HTMLElement | null = null;
   private icon: HTMLButtonElement | null = null;
+  private notice: HTMLParagraphElement | null = null;
   private bubble: HTMLElement | null = null;
   private result: HTMLElement | null = null;
   private source: HTMLParagraphElement | null = null;
@@ -52,8 +53,12 @@ export class QriwUi {
     this.handlers = handlers;
   }
 
-  get isIconVisible(): boolean {
+  get isVisible(): boolean {
     return this.host !== null;
+  }
+
+  get isNoticeVisible(): boolean {
+    return this.notice !== null;
   }
 
   get isBubbleOpen(): boolean {
@@ -71,6 +76,10 @@ export class QriwUi {
 
   showIcon(text: string, endpoint: SelectionEndpoint): void {
     const root = this.ensureRoot();
+    if (this.notice) {
+      this.notice.remove();
+      this.notice = null;
+    }
     if (this.bubble && text !== this.selectedText) {
       this.closeBubble();
     }
@@ -104,6 +113,55 @@ export class QriwUi {
 
     icon.style.left = `${left}px`;
     icon.style.top = `${top}px`;
+  }
+
+  /**
+   * A compact, non-interactive message anchored at the selection. It replaces
+   * the icon and is used for the over-limit case, where no translation should
+   * be requested.
+   */
+  showNotice(message: string, endpoint: SelectionEndpoint): void {
+    if (this.bubble) this.closeBubble();
+    if (this.icon) {
+      this.icon.remove();
+      this.icon = null;
+    }
+    this.selectedText = '';
+
+    const root = this.ensureRoot();
+    let notice = this.notice;
+    if (!notice) {
+      notice = this.doc.createElement('p');
+      notice.className = 'qriw-notice';
+      notice.setAttribute('role', 'alert');
+      notice.style.visibility = 'hidden';
+      root.append(notice);
+      this.notice = notice;
+    }
+    notice.textContent = message;
+
+    const width = notice.offsetWidth;
+    const height = notice.offsetHeight;
+    const horizontalAnchor = endpoint.rtl
+      ? endpoint.x - ICON_OFFSET - width
+      : endpoint.x + ICON_OFFSET;
+    const left = clamp(
+      horizontalAnchor,
+      VIEWPORT_MARGIN,
+      Math.max(VIEWPORT_MARGIN, this.viewportWidth() - VIEWPORT_MARGIN - width),
+    );
+    const verticalAnchor = endpoint.above
+      ? endpoint.y - ICON_OFFSET - height
+      : endpoint.y + ICON_OFFSET;
+    const top = clamp(
+      verticalAnchor,
+      VIEWPORT_MARGIN,
+      Math.max(VIEWPORT_MARGIN, this.viewportHeight() - VIEWPORT_MARGIN - height),
+    );
+
+    notice.style.left = `${left}px`;
+    notice.style.top = `${top}px`;
+    notice.style.visibility = '';
   }
 
   openBubble(): void {
@@ -220,6 +278,7 @@ export class QriwUi {
     this.host = null;
     this.root = null;
     this.icon = null;
+    this.notice = null;
     this.selectedText = '';
   }
 

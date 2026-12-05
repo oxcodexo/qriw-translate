@@ -2,7 +2,13 @@ import { createQriwMark } from '../../src/content/mark';
 import { getLanguage, LANGUAGES, searchLanguages, type Language } from '../../src/language/catalog';
 import { createBrowserSettingsRepository } from '../../src/settings/browser';
 import { createDefaultSettings } from '../../src/settings/repository';
-import type { Settings } from '../../src/settings/types';
+import { normalizeSiteEntry } from '../../src/settings/sites';
+import {
+  SELECTION_MODES,
+  type SelectionMode,
+  type Settings,
+  type SettingsPatch,
+} from '../../src/settings/types';
 import './style.css';
 
 const repository = createBrowserSettingsRepository();
@@ -17,12 +23,36 @@ const searchInput = requireElement<HTMLInputElement>('#language-search');
 const languageList = requireElement<HTMLElement>('#language-list');
 const languageCount = requireElement<HTMLElement>('#language-count');
 const selectedLanguage = requireElement<HTMLElement>('#selected-language');
+const modeInputs = Array.from(
+  document.querySelectorAll<HTMLInputElement>('input[name="selection-mode"]'),
+);
+const sameLanguageToggle = requireElement<HTMLInputElement>('#same-language-toggle');
+const excludedForm = requireElement<HTMLFormElement>('#excluded-form');
+const excludedInput = requireElement<HTMLInputElement>('#excluded-site');
+const excludedError = requireElement<HTMLElement>('#excluded-error');
+const excludedList = requireElement<HTMLUListElement>('#excluded-list');
+const excludedEmpty = requireElement<HTMLElement>('#excluded-empty');
 const saveStatus = requireElement<HTMLElement>('#save-status');
 const brandMark = document.querySelector<HTMLElement>('.brand-mark');
 brandMark?.append(createQriwMark(document));
 
 let settings: Settings = createDefaultSettings();
 let statusTimer: number | undefined;
+let mutationQueue: Promise<void> = Promise.resolve();
+
+/**
+ * Settings writes are read-modify-write, so they must not overlap: two quick
+ * control changes would otherwise load the same snapshot and the later write
+ * would clobber the earlier one.
+ */
+function enqueueMutation<T>(operation: () => Promise<T>): Promise<T> {
+  const run = mutationQueue.then(operation, operation);
+  mutationQueue = run.then(
+    () => undefined,
+    () => undefined,
+  );
+  return run;
+}
 
 function createLanguageNames(
   language: Language,
@@ -89,6 +119,39 @@ function renderLanguages(query: string): void {
         : `${LANGUAGES.length} languages`;
 }
 
+function renderSelectionControls(): void {
+  for (const input of modeInputs) {
+    input.checked = input.value === settings.selectionMode;
+  }
+  sameLanguageToggle.checked = settings.showSameLanguageIcon;
+}
+
+function createSiteItem(site: string): HTMLLIElement {
+  const item = document.createElement('li');
+  item.className = 'site-item';
+
+  const host = document.createElement('span');
+  host.className = 'site-host';
+  host.textContent = site;
+
+  const remove = document.createElement('button');
+  remove.type = 'button';
+  remove.className = 'remove-site';
+  remove.textContent = 'Remove';
+  remove.setAttribute('aria-label', `Remove ${site} from excluded sites`);
+  remove.addEventListener('click', () => {
+    void removeExcludedSite(site);
+  });
+
+  item.append(host, remove);
+  return item;
+}
+
+function renderExcludedSites(): void {
+  excludedList.replaceChildren(...settings.excludedSites.map(createSiteItem));
+  excludedEmpty.hidden = settings.excludedSites.length > 0;
+}
+
 function showStatus(message: string, state: 'saved' | 'error'): void {
   saveStatus.textContent = message;
   saveStatus.dataset.state = state;
@@ -103,18 +166,82 @@ function showStatus(message: string, state: 'saved' | 'error'): void {
   );
 }
 
-async function chooseLanguage(code: string): Promise<void> {
-  const previous = settings.primaryLanguage;
+async function savePatch(patch: SettingsPatch): Promise<boolean> {
   try {
-    settings = await repository.save({ primaryLanguage: code });
-    updateSelectedLanguage();
+    settings = await repository.save(patch);
     showStatus('Saved', 'saved');
+    return true;
   } catch {
-    settings = { ...settings, primaryLanguage: previous };
+    showStatus("Couldn't save. Try again.", 'error');
+    return false;
+  }
+}
+
+async function chooseLanguage(code: string): Promise<void> {
+  await enqueueMutation(async () => {
+    if (await savePatch({ primaryLanguage: code })) {
+      updateSelectedLanguage();
+      return;
+    }
+
     renderLanguages(searchInput.value);
     updateSelectedLanguage();
-    showStatus("Couldn't save. Try again.", 'error');
-  }
+  });
+}
+
+async function chooseSelectionMode(mode: SelectionMode): Promise<void> {
+  await enqueueMutation(async () => {
+    if (await savePatch({ selectionMode: mode })) return;
+    renderSelectionControls();
+  });
+}
+
+async function toggleSameLanguage(): Promise<void> {
+  const showSameLanguageIcon = sameLanguageToggle.checked;
+  await enqueueMutation(async () => {
+    if (await savePatch({ showSameLanguageIcon })) return;
+    renderSelectionControls();
+  });
+}
+
+function showExcludedError(message: string): void {
+  excludedError.textContent = message;
+}
+
+async function addExcludedSite(raw: string): Promise<void> {
+  await enqueueMutation(async () => {
+    const site = normalizeSiteEntry(raw);
+    if (!site) {
+      showExcludedError('Enter a site like example.com.');
+      return;
+    }
+
+    const alreadyExcluded = settings.excludedSites.some(
+      (entry) => normalizeSiteEntry(entry) === site,
+    );
+    if (alreadyExcluded) {
+      showExcludedError(`${site} is already excluded.`);
+      return;
+    }
+
+    if (!(await savePatch({ excludedSites: [...settings.excludedSites, site] }))) return;
+
+    excludedInput.value = '';
+    showExcludedError('');
+    renderExcludedSites();
+    excludedInput.focus({ preventScroll: true });
+  });
+}
+
+async function removeExcludedSite(site: string): Promise<void> {
+  await enqueueMutation(async () => {
+    const normalized = normalizeSiteEntry(site);
+    const next = settings.excludedSites.filter((entry) => normalizeSiteEntry(entry) !== normalized);
+    if (!(await savePatch({ excludedSites: next }))) return;
+
+    showExcludedError('');
+    renderExcludedSites();
+  });
 }
 
 async function init(): Promise<void> {
@@ -126,6 +253,8 @@ async function init(): Promise<void> {
 
   updateSelectedLanguage();
   renderLanguages('');
+  renderSelectionControls();
+  renderExcludedSites();
 }
 
 searchInput.addEventListener('input', () => {
@@ -138,6 +267,27 @@ searchInput.addEventListener('keydown', (event) => {
     searchInput.value = '';
     renderLanguages('');
   }
+});
+
+for (const input of modeInputs) {
+  input.addEventListener('change', () => {
+    if (!input.checked) return;
+    if (!SELECTION_MODES.includes(input.value as SelectionMode)) return;
+    void chooseSelectionMode(input.value as SelectionMode);
+  });
+}
+
+sameLanguageToggle.addEventListener('change', () => {
+  void toggleSameLanguage();
+});
+
+excludedInput.addEventListener('input', () => {
+  if (excludedError.textContent) showExcludedError('');
+});
+
+excludedForm.addEventListener('submit', (event) => {
+  event.preventDefault();
+  void addExcludedSite(excludedInput.value);
 });
 
 void init();

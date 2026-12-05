@@ -48,9 +48,80 @@
           role="radiogroup"
           aria-labelledby="language-heading"
         ></div>
-
-        <p id="save-status" class="save-status" role="status" aria-live="polite"></p>
       </section>
+
+      <section class="panel" aria-labelledby="selection-heading">
+        <h2 id="selection-heading">Selection</h2>
+        <p id="selection-description" class="hint">
+          Choose what Qriw does automatically when you select text. The toolbar popup and
+          right-click menu keep working in every mode.
+        </p>
+
+        <fieldset class="mode-group" aria-describedby="selection-description">
+          <legend>When I select text</legend>
+
+          <label class="mode-option">
+            <input type="radio" name="selection-mode" value="icon" />
+            <span class="mode-copy">
+              <span class="mode-name">Show icon</span>
+              <span class="hint">Show a small Qriw button near the selection.</span>
+            </span>
+          </label>
+
+          <label class="mode-option">
+            <input type="radio" name="selection-mode" value="immediate" />
+            <span class="mode-copy">
+              <span class="mode-name">Immediately show popup</span>
+              <span class="hint">Open the translation bubble after a short pause.</span>
+            </span>
+          </label>
+
+          <label class="mode-option">
+            <input type="radio" name="selection-mode" value="off" />
+            <span class="mode-copy">
+              <span class="mode-name">Do nothing</span>
+              <span class="hint">Use the toolbar popup or right-click menu instead.</span>
+            </span>
+          </label>
+        </fieldset>
+
+        <label class="toggle-row">
+          <input id="same-language-toggle" type="checkbox" />
+          <span class="toggle-copy">
+            <span class="toggle-name">Show icon even if the page is in my language</span>
+            <span class="hint">
+              Useful for mixed-language pages. Qriw checks the page language and script locally.
+            </span>
+          </span>
+        </label>
+      </section>
+
+      <section class="panel" aria-labelledby="excluded-heading">
+        <h2 id="excluded-heading">Excluded sites</h2>
+        <p id="excluded-help" class="hint">
+          Qriw won't show automatic icons or popups on these sites. Right-click translation and the
+          toolbar popup still work.
+        </p>
+
+        <form id="excluded-form" class="site-form" novalidate>
+          <label class="visually-hidden" for="excluded-site">Site to exclude</label>
+          <input
+            id="excluded-site"
+            type="text"
+            placeholder="example.com"
+            autocomplete="off"
+            spellcheck="false"
+            aria-describedby="excluded-help excluded-error"
+          />
+          <button type="submit" class="button">Add site</button>
+        </form>
+
+        <p id="excluded-error" class="inline-error" role="alert"></p>
+        <ul id="excluded-list" class="site-list"></ul>
+        <p id="excluded-empty" class="hint">No excluded sites yet.</p>
+      </section>
+
+      <p id="save-status" class="save-status" role="status" aria-live="polite"></p>
     </main>
 
     <script type="module" src="./main.ts"></script>

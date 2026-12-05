@@ -1,15 +1,27 @@
 import { DEFAULT_TARGET_LANGUAGE } from '../language/display-name';
+import { createDefaultSettings } from '../settings/repository';
+import { isHostExcluded } from '../settings/sites';
+import type { Settings } from '../settings/types';
 import { isAbortError, toTranslationError } from '../translation/errors';
 import type { TranslationClient } from '../translation/messaging';
-import { isEditableEvent, isIgnoredDocument, readSelection } from './selection';
+import { decideSelection } from './selection-policy';
+import {
+  isEditableEvent,
+  isIgnoredDocument,
+  readSelection,
+  type SelectionEndpoint,
+} from './selection';
 import { QriwUi } from './ui';
 
-const SETTLE_DELAY_MS = 120;
+const MOUSE_SETTLE_DELAY_MS = 120;
+const KEYBOARD_SETTLE_DELAY_MS = 120;
+const AUTO_OPEN_DELAY_MS = 250;
+const NOTICE_DURATION_MS = 4000;
 const SELECTION_KEYS = new Set(['Home', 'End', 'PageUp', 'PageDown']);
 
 export interface ContentUiOptions {
   client: TranslationClient;
-  resolveTargetLanguage?: () => Promise<string>;
+  getSettings: () => Settings;
 }
 
 function isSelectionKey(event: KeyboardEvent): boolean {
@@ -32,19 +44,45 @@ function sameRange(first: Range | null, second: Range): boolean {
   }
 }
 
-export function startContentUi({ client, resolveTargetLanguage }: ContentUiOptions): void {
+export function startContentUi({ client, getSettings }: ContentUiOptions): void {
   const doc = document;
   if (isIgnoredDocument(doc)) return;
 
+  const fallbackSettings = createDefaultSettings();
+
   let settleTimer: number | null = null;
+  let autoOpenTimer: number | null = null;
+  let noticeTimer: number | null = null;
   let lastRange: Range | null = null;
   let mouseDownAt: { x: number; y: number } | null = null;
   let activeRequest: AbortController | null = null;
+
+  const currentSettings = (): Settings => {
+    try {
+      return getSettings();
+    } catch {
+      return fallbackSettings;
+    }
+  };
 
   const cancelSettle = (): void => {
     if (settleTimer !== null) {
       window.clearTimeout(settleTimer);
       settleTimer = null;
+    }
+  };
+
+  const cancelAutoOpen = (): void => {
+    if (autoOpenTimer !== null) {
+      window.clearTimeout(autoOpenTimer);
+      autoOpenTimer = null;
+    }
+  };
+
+  const cancelNotice = (): void => {
+    if (noticeTimer !== null) {
+      window.clearTimeout(noticeTimer);
+      noticeTimer = null;
     }
   };
 
@@ -55,6 +93,7 @@ export function startContentUi({ client, resolveTargetLanguage }: ContentUiOptio
 
   const ui = new QriwUi(doc, {
     onTranslate: (text) => {
+      cancelAutoOpen();
       void translateText(text);
     },
     onClose: cancelActiveRequest,
@@ -62,28 +101,22 @@ export function startContentUi({ client, resolveTargetLanguage }: ContentUiOptio
 
   const dismiss = (): void => {
     cancelSettle();
+    cancelAutoOpen();
+    cancelNotice();
     cancelActiveRequest();
     ui.hide();
     lastRange = null;
   };
 
   async function translateText(text: string): Promise<void> {
+    cancelAutoOpen();
     cancelActiveRequest();
     const controller = new AbortController();
     activeRequest = controller;
     ui.showLoading();
 
     try {
-      let target = DEFAULT_TARGET_LANGUAGE;
-      if (resolveTargetLanguage) {
-        try {
-          target = await resolveTargetLanguage();
-        } catch {
-          // Keep the default target if settings cannot be read.
-        }
-      }
-      if (activeRequest !== controller || controller.signal.aborted) return;
-
+      const target = currentSettings().primaryLanguage || DEFAULT_TARGET_LANGUAGE;
       const result = await client.translate({ text, source: 'auto', target }, controller.signal);
       if (activeRequest !== controller || controller.signal.aborted) return;
       ui.showTranslation(result, target);
@@ -105,25 +138,76 @@ export function startContentUi({ client, resolveTargetLanguage }: ContentUiOptio
     }
   }
 
+  const showLimitNotice = (message: string, endpoint: SelectionEndpoint): void => {
+    cancelAutoOpen();
+    cancelNotice();
+    ui.showNotice(message, endpoint);
+    noticeTimer = window.setTimeout(() => {
+      noticeTimer = null;
+      if (ui.isNoticeVisible) ui.hide();
+    }, NOTICE_DURATION_MS);
+  };
+
   const refresh = (): void => {
     settleTimer = null;
     const snapshot = readSelection(doc);
     if (!snapshot) {
-      if (ui.isIconVisible) dismiss();
+      if (ui.isVisible) dismiss();
       return;
     }
 
-    if (ui.isBubbleOpen && !sameRange(lastRange, snapshot.range)) {
-      ui.closeBubble();
+    const newSelection = !sameRange(lastRange, snapshot.range);
+    if (newSelection) {
+      cancelAutoOpen();
+      cancelNotice();
+      if (ui.isBubbleOpen) ui.closeBubble();
+    }
+    lastRange = snapshot.range.cloneRange();
+
+    const settings = currentSettings();
+    const action = decideSelection({
+      text: snapshot.text,
+      pageLanguage: doc.documentElement?.lang ?? '',
+      primaryLanguage: settings.primaryLanguage,
+      selectionMode: settings.selectionMode,
+      showSameLanguageIcon: settings.showSameLanguageIcon,
+      excluded: isHostExcluded(doc.defaultView?.location.hostname ?? '', settings.excludedSites),
+      fromQriwUi: false,
+    });
+    if (action.type === 'ignore') {
+      cancelAutoOpen();
+      cancelNotice();
+      if (newSelection) {
+        dismiss();
+      } else if (!ui.isBubbleOpen && ui.isVisible) {
+        ui.hide();
+      }
+      return;
     }
 
-    lastRange = snapshot.range.cloneRange();
+    if (action.type === 'too-long') {
+      showLimitNotice(action.message, snapshot.endpoint);
+      return;
+    }
+
+    cancelNotice();
     ui.showIcon(snapshot.text, snapshot.endpoint);
+
+    if (action.type === 'auto-open') {
+      cancelAutoOpen();
+      autoOpenTimer = window.setTimeout(() => {
+        autoOpenTimer = null;
+        if (!sameRange(lastRange, snapshot.range) || ui.isBubbleOpen) return;
+        ui.openBubble();
+        void translateText(snapshot.text);
+      }, AUTO_OPEN_DELAY_MS);
+    }
   };
 
-  const scheduleRefresh = (): void => {
+  const scheduleRefresh = (delay: number): void => {
     cancelSettle();
-    settleTimer = window.setTimeout(refresh, SETTLE_DELAY_MS);
+    cancelAutoOpen();
+    settleTimer = window.setTimeout(refresh, delay);
   };
 
   const onMouseDown = (event: MouseEvent): void => {
@@ -136,7 +220,7 @@ export function startContentUi({ client, resolveTargetLanguage }: ContentUiOptio
     if (event.button === 0) {
       mouseDownAt = { x: event.clientX, y: event.clientY };
     }
-    if (ui.isIconVisible) dismiss();
+    if (ui.isVisible) dismiss();
   };
 
   const onMouseUp = (event: MouseEvent): void => {
@@ -150,13 +234,19 @@ export function startContentUi({ client, resolveTargetLanguage }: ContentUiOptio
 
     const dragged = start ? Math.hypot(event.clientX - start.x, event.clientY - start.y) > 3 : true;
     if (event.detail <= 1 && !dragged && !event.shiftKey) return;
-    scheduleRefresh();
+    scheduleRefresh(MOUSE_SETTLE_DELAY_MS);
   };
 
   const onKeyDown = (event: KeyboardEvent): void => {
-    if (event.key === 'Escape' && ui.isIconVisible) {
+    if (event.key === 'Escape' && ui.isVisible) {
       dismiss();
+      return;
     }
+    if (!isSelectionKey(event)) return;
+    // Wait for the selection to settle after keyup instead of showing UI while
+    // the user is still holding a selection key.
+    cancelSettle();
+    cancelAutoOpen();
   };
 
   const onKeyUp = (event: KeyboardEvent): void => {
@@ -165,11 +255,11 @@ export function startContentUi({ client, resolveTargetLanguage }: ContentUiOptio
       dismiss();
       return;
     }
-    scheduleRefresh();
+    scheduleRefresh(KEYBOARD_SETTLE_DELAY_MS);
   };
 
   const onSelectionChange = (): void => {
-    if (!ui.isIconVisible || (ui.isBubbleOpen && ui.ownsFocus())) return;
+    if (!ui.isVisible || (ui.isBubbleOpen && ui.ownsFocus())) return;
     const selection = doc.getSelection();
     if (
       !selection ||
@@ -183,11 +273,11 @@ export function startContentUi({ client, resolveTargetLanguage }: ContentUiOptio
 
   const onScroll = (event: Event): void => {
     if (ui.ownsEvent(event)) return;
-    if (ui.isIconVisible) dismiss();
+    if (ui.isVisible) dismiss();
   };
 
   const onResize = (): void => {
-    if (ui.isIconVisible) dismiss();
+    if (ui.isVisible) dismiss();
   };
 
   doc.addEventListener('mousedown', onMouseDown, true);
