@@ -4,12 +4,27 @@
 
 **Blocked by:** 03 — Primary language, language catalog, and options shell; 04 — Rich bubble result; 05 — Selection modes, same-language heuristic, and exclusions
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] The bubble lets the user override the detected source language for the current bubble and translates again.
-- [ ] The bubble lets the user override the target language for the current bubble and translates again without changing the saved primary language.
-- [ ] The target override resets when the bubble closes; the saved primary language remains the default.
-- [ ] Source and target pickers are searchable by English and native language names.
-- [ ] Swap moves the current translation into the source block, reverses source and target, and translates the new pair.
-- [ ] "Never show on this site" adds the current hostname to the local exclusion list and closes the bubble.
-- [ ] The bubble handles a provider result where source equals target with the specified "already in [language]" message.
+- [x] The bubble lets the user override the detected source language for the current bubble and translates again.
+- [x] The bubble lets the user override the target language for the current bubble and translates again without changing the saved primary language.
+- [x] The target override resets when the bubble closes; the saved primary language remains the default.
+- [x] Source and target pickers are searchable by English and native language names.
+- [x] Swap moves the current translation into the source block, reverses source and target, and translates the new pair.
+- [x] "Never show on this site" adds the current hostname to the local exclusion list and closes the bubble.
+- [x] The bubble handles a provider result where source equals target with the specified "already in [language]" message.
+
+## Comments
+
+**2026-12-05 — Implemented and verified.**
+
+- Added a persistent source/target language row to the bubble with searchable English/native pickers, per-bubble overrides, and swap.
+- Language state lives in a pure `src/content/bubble-languages.ts` seam; `QriwUi` emits complete translation requests and reuses `TranslationRequest`.
+- The target defaults from the saved primary language each time the bubble opens, so overrides reset on close.
+- "Never show on this site" saves the current hostname through the settings repository, updates the content script's cached settings, and closes the UI immediately.
+- Escape closes an open picker first, then dismisses the bubble and icon; picker open/close repositions the bubble so it stays clamped to the viewport.
+
+Verification: `pnpm check` (156 tests, 13 files), `pnpm build` (Chrome MV3 + Firefox MV2), and a Chromium/chromedriver harness against the unpacked Chrome build with a mocked translation endpoint — 25/25 checks covering source/target overrides and retranslation, target reset on reopen, English/native search, swap text and language reversal, same-language message, exclusion persistence and automatic suppression, Escape ordering, and viewport clamping.
+
+Commits: `1ebb867` (implementation), `de8f225` (review fixes).
+
