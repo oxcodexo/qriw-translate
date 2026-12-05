@@ -1,7 +1,18 @@
 import { clamp, placeBubble, VIEWPORT_MARGIN } from '../geometry/placement';
+import { searchLanguages, type Language } from '../language/catalog';
 import { languageDisplayName } from '../language/display-name';
 import { canRetryTranslation, type TranslationError } from '../translation/errors';
 import type { TranslationResult } from '../translation/types';
+import {
+  AUTO_SOURCE,
+  createBubbleLanguageState,
+  resolvedSourceLanguage,
+  swapTranslation,
+  withSourceLanguage,
+  withTargetLanguage,
+  type BubbleLanguageState,
+  type BubbleTranslationRequest,
+} from './bubble-languages';
 import { copyText } from './clipboard';
 import { createQriwMark } from './mark';
 import { buildDictionaryEntries, googleTranslateUrl } from './result';
@@ -14,9 +25,13 @@ const ICON_OFFSET = 6;
 const COPY_FEEDBACK_MS = 1500;
 const COPY_ERROR_MS = 4000;
 
+type LanguagePickerKind = 'source' | 'target';
+
 export interface QriwUiHandlers {
-  onTranslate(text: string): void;
+  onTranslate(request: BubbleTranslationRequest): void;
+  getDefaultTarget(): string;
   onClose(): void;
+  onNeverShow(): void;
 }
 
 interface ListenButton {
@@ -37,8 +52,14 @@ export class QriwUi {
   private source: HTMLParagraphElement | null = null;
   private sourceRomanization: HTMLParagraphElement | null = null;
   private showMore: HTMLButtonElement | null = null;
-  private footer: HTMLElement | null = null;
   private translateLink: HTMLAnchorElement | null = null;
+  private sourceLanguageButton: HTMLButtonElement | null = null;
+  private targetLanguageButton: HTMLButtonElement | null = null;
+  private swapButton: HTMLButtonElement | null = null;
+  private pickerHost: HTMLElement | null = null;
+  private openPickerKind: LanguagePickerKind | null = null;
+  private languages: BubbleLanguageState | null = null;
+  private lastRequest: BubbleTranslationRequest | null = null;
   private selectedText = '';
   private sourceLanguage = '';
   private targetLanguage = '';
@@ -128,24 +149,34 @@ export class QriwUi {
     const icon = this.icon;
     if (this.bubble || !icon || !this.selectedText) return;
 
+    const request: BubbleTranslationRequest = {
+      text: this.selectedText,
+      source: AUTO_SOURCE,
+      target: this.handlers.getDefaultTarget(),
+    };
     const root = this.ensureRoot();
+    this.languages = createBubbleLanguageState(request.target);
     const bubble = this.createBubble();
     bubble.style.visibility = 'hidden';
     root.append(bubble);
     this.bubble = bubble;
     this.sourceExpanded = false;
     this.updateSourceCollapse();
+    this.setLanguages(this.languages);
     this.attachSpeech();
-    this.showLoading();
+    this.showLoading(request);
     bubble.style.visibility = '';
     this.positionBubble();
+    this.handlers.onTranslate(request);
   }
 
-  showLoading(): void {
+  showLoading(request: BubbleTranslationRequest): void {
     const result = this.result;
     if (!result) return;
 
+    this.lastRequest = request;
     this.resetTranslation();
+    this.applyRequest(request);
     const status = this.doc.createElement('p');
     status.className = 'qriw-status';
     status.setAttribute('role', 'status');
@@ -155,29 +186,23 @@ export class QriwUi {
     this.positionBubble();
   }
 
-  showTranslation(translation: TranslationResult, targetLanguage: string): void {
+  showTranslation(translation: TranslationResult, request: BubbleTranslationRequest): void {
     const result = this.result;
     if (!result) return;
 
     this.resetTranslation();
-    this.sourceLanguage = translation.detectedSource;
-    this.targetLanguage = targetLanguage;
+    this.lastRequest = request;
     this.translationText = translation.translation;
-
-    if (this.source) {
-      if (translation.detectedSource) {
-        this.source.lang = translation.detectedSource;
-      } else {
-        this.source.removeAttribute('lang');
-      }
-    }
+    const base = this.languages ?? createBubbleLanguageState(request.target);
+    this.setLanguages({
+      ...base,
+      source: request.source,
+      target: request.target,
+      detectedSource: translation.detectedSource || base.detectedSource,
+    });
     this.updateSourceRomanization(translation.sourceRomanization);
-    this.updateTranslateLink();
 
-    const children: HTMLElement[] = [
-      this.createLanguageRow(translation.detectedSource, targetLanguage),
-      this.createTranslationSection(translation),
-    ];
+    const children: HTMLElement[] = [this.createTranslationSection(translation)];
     const dictionary = this.createDictionary(translation);
     if (dictionary) children.push(dictionary);
 
@@ -187,11 +212,19 @@ export class QriwUi {
     this.positionBubble();
   }
 
-  showError(error: TranslationError): void {
+  showError(error: TranslationError, request: BubbleTranslationRequest): void {
     const result = this.result;
     if (!result) return;
 
     this.resetTranslation();
+    this.lastRequest = request;
+    const base = this.languages ?? createBubbleLanguageState(request.target);
+    this.setLanguages({
+      ...base,
+      source: request.source,
+      target: request.target,
+      detectedSource: error.detectedSource || base.detectedSource,
+    });
 
     const message = this.doc.createElement('p');
     message.className = 'qriw-error';
@@ -203,7 +236,7 @@ export class QriwUi {
     retry.className = 'qriw-retry';
     retry.textContent = 'Retry';
     retry.addEventListener('click', () => {
-      this.handlers.onTranslate(this.selectedText);
+      if (this.lastRequest) this.handlers.onTranslate(this.lastRequest);
     });
 
     result.replaceChildren(...(canRetryTranslation(error.code) ? [message, retry] : [message]));
@@ -214,6 +247,7 @@ export class QriwUi {
   closeBubble(): void {
     if (!this.bubble) return;
 
+    this.closeLanguagePicker(false);
     this.stopSpeech();
     this.clearCopyTimers();
     this.bubble.remove();
@@ -222,8 +256,13 @@ export class QriwUi {
     this.source = null;
     this.sourceRomanization = null;
     this.showMore = null;
-    this.footer = null;
     this.translateLink = null;
+    this.sourceLanguageButton = null;
+    this.targetLanguageButton = null;
+    this.swapButton = null;
+    this.pickerHost = null;
+    this.languages = null;
+    this.lastRequest = null;
     this.sourceLanguage = '';
     this.targetLanguage = '';
     this.translationText = '';
@@ -243,17 +282,38 @@ export class QriwUi {
   }
 
   private resetTranslation(): void {
-    this.sourceLanguage = '';
-    this.targetLanguage = '';
     this.translationText = '';
     this.source?.removeAttribute('lang');
     if (this.sourceRomanization) {
       this.sourceRomanization.textContent = '';
       this.sourceRomanization.hidden = true;
     }
-    if (this.footer) this.footer.hidden = true;
     this.translateLink?.removeAttribute('href');
+    if (this.translateLink) this.translateLink.hidden = true;
     this.listenButtons = this.listenButtons.filter((listen) => listen.source);
+    this.refreshListenButtons();
+  }
+
+  private applyRequest(request: BubbleTranslationRequest): void {
+    const base = this.languages ?? createBubbleLanguageState(request.target);
+    this.setLanguages({ ...base, source: request.source, target: request.target });
+  }
+
+  private setLanguages(languages: BubbleLanguageState): void {
+    this.languages = languages;
+    this.sourceLanguage = resolvedSourceLanguage(languages);
+    this.targetLanguage = languages.target;
+
+    if (this.source) {
+      if (this.sourceLanguage) {
+        this.source.lang = this.sourceLanguage;
+      } else {
+        this.source.removeAttribute('lang');
+      }
+    }
+
+    this.updateLanguageRow();
+    this.updateTranslateLink();
     this.refreshListenButtons();
   }
 
@@ -265,42 +325,282 @@ export class QriwUi {
   }
 
   private updateTranslateLink(): void {
-    const footer = this.footer;
     const link = this.translateLink;
-    if (!footer || !link || !this.targetLanguage) return;
-    link.href = googleTranslateUrl(this.selectedText, this.sourceLanguage, this.targetLanguage);
-    footer.hidden = false;
+    if (!link || !this.targetLanguage) return;
+
+    const source = this.languages ? resolvedSourceLanguage(this.languages) : this.sourceLanguage;
+    link.href = googleTranslateUrl(this.selectedText, source, this.targetLanguage);
+    link.hidden = !this.translationText;
   }
 
-  private createLanguageRow(detectedSource: string, targetLanguage: string): HTMLElement {
-    const row = this.doc.createElement('p');
+  private updateLanguageRow(): void {
+    const languages = this.languages;
+    const sourceButton = this.sourceLanguageButton;
+    const targetButton = this.targetLanguageButton;
+    if (!languages || !sourceButton || !targetButton) return;
+
+    const sourceName = languageDisplayName(resolvedSourceLanguage(languages));
+    const sourceLabel =
+      languages.source === AUTO_SOURCE
+        ? sourceName
+          ? `${sourceName} (detected)`
+          : 'Detect language'
+        : sourceName || languages.source;
+    sourceButton.textContent = sourceLabel;
+    sourceButton.setAttribute(
+      'aria-label',
+      `Source language: ${sourceLabel}. Change source language`,
+    );
+    sourceButton.setAttribute('aria-expanded', String(this.openPickerKind === 'source'));
+
+    const targetName = languageDisplayName(languages.target) || languages.target;
+    targetButton.textContent = targetName;
+    targetButton.setAttribute(
+      'aria-label',
+      `Target language: ${targetName}. Change target language`,
+    );
+    targetButton.setAttribute('aria-expanded', String(this.openPickerKind === 'target'));
+
+    if (this.swapButton) {
+      this.swapButton.disabled = !resolvedSourceLanguage(languages) || !this.translationText;
+    }
+  }
+
+  private createLanguageRow(): HTMLElement {
+    const row = this.doc.createElement('div');
     row.className = 'qriw-language-row';
+    row.setAttribute('role', 'group');
+    row.setAttribute('aria-label', 'Translation languages');
 
-    const detected = languageDisplayName(detectedSource);
-    const target = languageDisplayName(targetLanguage) || targetLanguage;
-    if (detected) {
-      const detectedLabel = this.doc.createElement('span');
-      detectedLabel.className = 'qriw-language-source';
-      detectedLabel.textContent = `Detected: ${detected}`;
+    const source = this.createLanguageControl('From');
+    const target = this.createLanguageControl('To');
 
-      const arrow = this.doc.createElement('span');
-      arrow.className = 'qriw-language-arrow';
-      arrow.setAttribute('aria-hidden', 'true');
-      arrow.textContent = '→';
+    const swap = this.doc.createElement('button');
+    swap.type = 'button';
+    swap.className = 'qriw-swap';
+    swap.textContent = '\u21c4';
+    swap.setAttribute('aria-label', 'Swap source and target languages');
+    swap.title = 'Swap languages';
+    swap.disabled = true;
+    swap.addEventListener('click', () => this.swapLanguages());
 
-      row.append(detectedLabel, arrow);
+    source.button.addEventListener('click', () => this.toggleLanguagePicker('source'));
+    target.button.addEventListener('click', () => this.toggleLanguagePicker('target'));
+
+    this.sourceLanguageButton = source.button;
+    this.targetLanguageButton = target.button;
+    this.swapButton = swap;
+    row.append(source.wrapper, swap, target.wrapper);
+    return row;
+  }
+
+  private createLanguageControl(label: string): {
+    wrapper: HTMLElement;
+    button: HTMLButtonElement;
+  } {
+    const wrapper = this.doc.createElement('div');
+    wrapper.className = 'qriw-language-control';
+
+    const text = this.doc.createElement('span');
+    text.className = 'qriw-language-label';
+    text.textContent = label;
+
+    const button = this.doc.createElement('button');
+    button.type = 'button';
+    button.className = 'qriw-language-button';
+    button.setAttribute('aria-haspopup', 'listbox');
+    button.setAttribute('aria-expanded', 'false');
+
+    wrapper.append(text, button);
+    return { wrapper, button };
+  }
+
+  private toggleLanguagePicker(kind: LanguagePickerKind): void {
+    if (this.openPickerKind === kind) {
+      this.closeLanguagePicker(true);
+      return;
+    }
+    this.openLanguagePicker(kind);
+  }
+
+  private openLanguagePicker(kind: LanguagePickerKind): void {
+    const host = this.pickerHost;
+    if (!host) return;
+
+    this.openPickerKind = kind;
+    this.updateLanguageRow();
+
+    const picker = this.doc.createElement('div');
+    picker.className = 'qriw-language-picker';
+
+    const search = this.doc.createElement('input');
+    search.type = 'search';
+    search.className = 'qriw-picker-search';
+    search.placeholder = 'Search languages';
+    search.setAttribute('aria-label', 'Search languages');
+    search.autocomplete = 'off';
+
+    const list = this.doc.createElement('div');
+    list.className = 'qriw-picker-list';
+    list.setAttribute('role', 'listbox');
+    list.setAttribute('aria-label', kind === 'source' ? 'Source languages' : 'Target languages');
+
+    const render = (): void => {
+      const current = kind === 'source' ? this.languages?.source : this.languages?.target;
+      const options: HTMLElement[] = [];
+      if (kind === 'source') {
+        options.push(
+          this.createPickerOption({
+            primary: 'Detect language',
+            secondary: 'Automatic',
+            selected: current === AUTO_SOURCE,
+            onChoose: () => this.chooseLanguage(kind, AUTO_SOURCE),
+          }),
+        );
+      }
+      for (const language of searchLanguages(search.value)) {
+        options.push(
+          this.createPickerOption({
+            primary: language.englishName,
+            language,
+            selected: current === language.code,
+            onChoose: () => this.chooseLanguage(kind, language.code),
+          }),
+        );
+      }
+      if (options.length === 0) {
+        const empty = this.doc.createElement('p');
+        empty.className = 'qriw-picker-empty';
+        empty.textContent = `No languages match “${search.value.trim()}”.`;
+        options.push(empty);
+      }
+      list.replaceChildren(...options);
+    };
+
+    search.addEventListener('input', render);
+    render();
+    picker.append(search, list);
+
+    picker.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        this.closeLanguagePicker(true);
+        return;
+      }
+      if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+
+      const buttons = Array.from(list.querySelectorAll<HTMLButtonElement>('.qriw-picker-option'));
+      if (buttons.length === 0) return;
+      event.preventDefault();
+      const current =
+        event.target instanceof HTMLButtonElement ? buttons.indexOf(event.target) : -1;
+      const delta = event.key === 'ArrowDown' ? 1 : -1;
+      const next =
+        current === -1
+          ? delta === 1
+            ? 0
+            : buttons.length - 1
+          : (current + delta + buttons.length) % buttons.length;
+      buttons[next]?.focus();
+    });
+
+    host.replaceChildren(picker);
+    search.focus({ preventScroll: true });
+  }
+
+  private createPickerOption(option: {
+    primary: string;
+    secondary?: string;
+    language?: Language;
+    selected: boolean;
+    onChoose: () => void;
+  }): HTMLButtonElement {
+    const button = this.doc.createElement('button');
+    button.type = 'button';
+    button.className = 'qriw-picker-option';
+    button.setAttribute('role', 'option');
+    button.setAttribute('aria-selected', String(option.selected));
+
+    const names = this.doc.createElement('span');
+    names.className = 'qriw-picker-names';
+
+    const primary = this.doc.createElement('span');
+    primary.className = 'qriw-picker-english';
+    primary.textContent = option.primary;
+    names.append(primary);
+
+    if (option.language) {
+      const native = this.doc.createElement('span');
+      native.className = 'qriw-picker-native';
+      native.lang = option.language.code;
+      native.dir = option.language.rtl ? 'rtl' : 'ltr';
+      native.textContent = option.language.nativeName;
+      names.append(native);
+    } else if (option.secondary) {
+      const secondary = this.doc.createElement('span');
+      secondary.className = 'qriw-picker-native';
+      secondary.textContent = option.secondary;
+      names.append(secondary);
     }
 
-    const targetName = this.doc.createElement('span');
-    targetName.className = 'qriw-language-target';
-    targetName.textContent = detected ? target : `Target: ${target}`;
-    row.append(targetName);
+    button.append(names);
+    button.addEventListener('click', option.onChoose);
+    return button;
+  }
 
-    row.setAttribute(
-      'aria-label',
-      detected ? `Detected source: ${detected}. Target: ${target}.` : `Target: ${target}.`,
-    );
-    return row;
+  private closeLanguagePicker(focusButton: boolean): void {
+    const kind = this.openPickerKind;
+    if (!kind) return;
+
+    this.openPickerKind = null;
+    this.pickerHost?.replaceChildren();
+    this.updateLanguageRow();
+
+    if (!focusButton) return;
+    const button = kind === 'source' ? this.sourceLanguageButton : this.targetLanguageButton;
+    button?.focus({ preventScroll: true });
+  }
+
+  private chooseLanguage(kind: LanguagePickerKind, code: string): void {
+    const languages = this.languages;
+    if (!languages) return;
+
+    const next =
+      kind === 'source' ? withSourceLanguage(languages, code) : withTargetLanguage(languages, code);
+    const changed = next.source !== languages.source || next.target !== languages.target;
+    this.closeLanguagePicker(false);
+    if (!changed) return;
+
+    this.setLanguages(next);
+    this.positionBubble();
+    this.handlers.onTranslate({
+      text: this.selectedText,
+      source: next.source,
+      target: next.target,
+    });
+  }
+
+  private swapLanguages(): void {
+    const languages = this.languages;
+    if (!languages) return;
+
+    const request = swapTranslation(languages, this.translationText);
+    if (!request) return;
+
+    this.closeLanguagePicker(false);
+    this.selectedText = request.text;
+    this.translationText = '';
+    if (this.source) this.source.textContent = request.text;
+    this.sourceExpanded = false;
+    this.updateSourceCollapse();
+    this.setLanguages({
+      source: request.source,
+      target: request.target,
+      detectedSource: '',
+    });
+    this.positionBubble();
+    this.handlers.onTranslate(request);
   }
 
   private createTranslationSection(translation: TranslationResult): HTMLElement {
@@ -587,13 +887,13 @@ export class QriwUi {
     icon.addEventListener('click', () => {
       if (this.bubble || !this.selectedText) return;
       this.openBubble();
-      this.handlers.onTranslate(this.selectedText);
     });
     return icon;
   }
 
   private createBubble(): HTMLElement {
     this.listenButtons = [];
+    this.openPickerKind = null;
 
     const bubble = this.doc.createElement('div');
     bubble.className = 'qriw-bubble';
@@ -619,6 +919,11 @@ export class QriwUi {
 
     const body = this.doc.createElement('div');
     body.className = 'qriw-bubble-body';
+
+    const languageRow = this.createLanguageRow();
+
+    const pickerHost = this.doc.createElement('div');
+    pickerHost.className = 'qriw-picker-host';
 
     const sourceSection = this.doc.createElement('section');
     sourceSection.className = 'qriw-source-section';
@@ -663,16 +968,44 @@ export class QriwUi {
 
     const footer = this.doc.createElement('div');
     footer.className = 'qriw-bubble-footer';
-    footer.hidden = true;
 
     const translateLink = this.doc.createElement('a');
     translateLink.className = 'qriw-translate-link';
     translateLink.textContent = 'Open in Google Translate';
     translateLink.target = '_blank';
     translateLink.rel = 'noopener noreferrer';
-    footer.append(translateLink);
+    translateLink.hidden = true;
 
-    body.append(sourceSection, result);
+    const neverShow = this.doc.createElement('button');
+    neverShow.type = 'button';
+    neverShow.className = 'qriw-never-show';
+    neverShow.textContent = 'Never show on this site';
+    neverShow.addEventListener('click', () => this.handlers.onNeverShow());
+
+    footer.append(translateLink, neverShow);
+
+    bubble.addEventListener('click', (event) => {
+      if (!this.openPickerKind) return;
+      const path = event.composedPath();
+      if (this.pickerHost && path.includes(this.pickerHost)) return;
+      if (this.sourceLanguageButton && path.includes(this.sourceLanguageButton)) return;
+      if (this.targetLanguageButton && path.includes(this.targetLanguageButton)) return;
+      this.closeLanguagePicker(false);
+    });
+
+    bubble.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (this.openPickerKind) {
+        this.closeLanguagePicker(true);
+        return;
+      }
+      this.closeBubble();
+      this.icon?.focus({ preventScroll: true });
+    });
+
+    body.append(languageRow, pickerHost, sourceSection, result);
     bubble.append(header, body, footer);
     header.append(title, close);
 
@@ -680,8 +1013,8 @@ export class QriwUi {
     this.source = source;
     this.sourceRomanization = sourceRomanization;
     this.showMore = showMore;
-    this.footer = footer;
     this.translateLink = translateLink;
+    this.pickerHost = pickerHost;
     return bubble;
   }
 

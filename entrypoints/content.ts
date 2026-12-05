@@ -35,6 +35,10 @@ export default defineContentScript({
     startContentUi({
       client,
       getSettings: () => settings,
+      saveSettings: async (patch) => {
+        settings = await repository.save(patch);
+        return settings;
+      },
     });
   },
 });

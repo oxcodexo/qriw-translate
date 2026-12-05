@@ -1,9 +1,10 @@
 import { DEFAULT_TARGET_LANGUAGE } from '../language/display-name';
 import { createDefaultSettings } from '../settings/repository';
-import { isHostExcluded } from '../settings/sites';
-import type { Settings } from '../settings/types';
+import { isHostExcluded, normalizeSiteEntry } from '../settings/sites';
+import type { Settings, SettingsPatch } from '../settings/types';
 import { isAbortError, toTranslationError } from '../translation/errors';
 import type { TranslationClient } from '../translation/messaging';
+import type { BubbleTranslationRequest } from './bubble-languages';
 import { decideSelection } from './selection-policy';
 import {
   isEditableEvent,
@@ -22,6 +23,7 @@ const SELECTION_KEYS = new Set(['Home', 'End', 'PageUp', 'PageDown']);
 export interface ContentUiOptions {
   client: TranslationClient;
   getSettings: () => Settings;
+  saveSettings: (patch: SettingsPatch) => Promise<Settings>;
 }
 
 function isSelectionKey(event: KeyboardEvent): boolean {
@@ -44,7 +46,7 @@ function sameRange(first: Range | null, second: Range): boolean {
   }
 }
 
-export function startContentUi({ client, getSettings }: ContentUiOptions): void {
+export function startContentUi({ client, getSettings, saveSettings }: ContentUiOptions): void {
   const doc = document;
   if (isIgnoredDocument(doc)) return;
 
@@ -92,11 +94,15 @@ export function startContentUi({ client, getSettings }: ContentUiOptions): void 
   };
 
   const ui = new QriwUi(doc, {
-    onTranslate: (text) => {
+    onTranslate: (request) => {
       cancelAutoOpen();
-      void translateText(text);
+      void translateText(request);
     },
+    getDefaultTarget: () => currentSettings().primaryLanguage || DEFAULT_TARGET_LANGUAGE,
     onClose: cancelActiveRequest,
+    onNeverShow: () => {
+      void excludeCurrentSite();
+    },
   });
 
   const dismiss = (): void => {
@@ -108,18 +114,35 @@ export function startContentUi({ client, getSettings }: ContentUiOptions): void 
     lastRange = null;
   };
 
-  async function translateText(text: string): Promise<void> {
+  async function excludeCurrentSite(): Promise<void> {
+    const site = normalizeSiteEntry(doc.defaultView?.location.hostname ?? '');
+    const settings = currentSettings();
+    // Close first so the action always feels immediate even if storage is slow.
+    dismiss();
+
+    if (!site || isHostExcluded(site, settings.excludedSites)) return;
+
+    try {
+      await saveSettings({ excludedSites: [...settings.excludedSites, site] });
+    } catch {
+      // The bubble is already closed; the next exclusion attempt can retry.
+    }
+  }
+
+  async function translateText(request: BubbleTranslationRequest): Promise<void> {
     cancelAutoOpen();
     cancelActiveRequest();
     const controller = new AbortController();
     activeRequest = controller;
-    ui.showLoading();
+    ui.showLoading(request);
 
     try {
-      const target = currentSettings().primaryLanguage || DEFAULT_TARGET_LANGUAGE;
-      const result = await client.translate({ text, source: 'auto', target }, controller.signal);
+      const result = await client.translate(
+        { text: request.text, source: request.source, target: request.target },
+        controller.signal,
+      );
       if (activeRequest !== controller || controller.signal.aborted) return;
-      ui.showTranslation(result, target);
+      ui.showTranslation(result, request);
     } catch (error) {
       if (activeRequest !== controller || controller.signal.aborted || isAbortError(error)) {
         return;
@@ -130,7 +153,7 @@ export function startContentUi({ client, getSettings }: ContentUiOptions): void 
         dismiss();
         return;
       }
-      ui.showError(translationError);
+      ui.showError(translationError, request);
     } finally {
       if (activeRequest === controller) {
         activeRequest = null;
@@ -199,7 +222,6 @@ export function startContentUi({ client, getSettings }: ContentUiOptions): void 
         autoOpenTimer = null;
         if (!sameRange(lastRange, snapshot.range) || ui.isBubbleOpen) return;
         ui.openBubble();
-        void translateText(snapshot.text);
       }, AUTO_OPEN_DELAY_MS);
     }
   };
@@ -212,8 +234,9 @@ export function startContentUi({ client, getSettings }: ContentUiOptions): void 
 
   const onMouseDown = (event: MouseEvent): void => {
     if (ui.ownsEvent(event)) {
-      // Keep the page selection intact while the user interacts with Qriw.
-      event.preventDefault();
+      // Keep the page selection intact while the user interacts with Qriw,
+      // but leave text fields alone so the language search stays editable.
+      if (!isEditableEvent(event)) event.preventDefault();
       mouseDownAt = null;
       return;
     }
@@ -239,6 +262,8 @@ export function startContentUi({ client, getSettings }: ContentUiOptions): void 
 
   const onKeyDown = (event: KeyboardEvent): void => {
     if (event.key === 'Escape' && ui.isVisible) {
+      // Qriw's own controls handle Escape first: close the picker, then the bubble.
+      if (ui.ownsEvent(event)) return;
       dismiss();
       return;
     }
