@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "description": "Translate selected text in an in-page bubble.",
+  "license": "MIT",
   "scripts": {
     "dev": "wxt",
     "dev:firefox": "wxt -b firefox",
@@ -11,6 +12,7 @@
     "build:chrome": "wxt build -b chrome --mv3",
     "build:firefox": "wxt build -b firefox --mv2",
     "package:firefox": "node scripts/package-firefox.mjs",
+    "audit:permissions": "node scripts/audit-permissions.mjs",
     "zip": "pnpm zip:chrome && pnpm zip:firefox",
     "zip:chrome": "wxt zip -b chrome --mv3",
     "zip:firefox": "wxt zip -b firefox --mv2",

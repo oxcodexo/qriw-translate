@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Qriw Translate privacy</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --page: #f9fafb;
+        --surface: #ffffff;
+        --text: #111827;
+        --muted: #6b7280;
+        --border: #e5e7eb;
+        --hover: #f3f4f6;
+        --accent: #0f766e;
+        font-family:
+          system-ui,
+          -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          sans-serif;
+        font-size: 14px;
+        line-height: 1.55;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --page: #0b1120;
+          --surface: #111827;
+          --text: #f9fafb;
+          --muted: #9ca3af;
+          --border: #374151;
+          --hover: #1f2937;
+          --accent: #2dd4bf;
+        }
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background: var(--page);
+        color: var(--text);
+      }
+
+      :focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+
+      a {
+        color: var(--accent);
+        text-underline-offset: 2px;
+      }
+
+      a:hover {
+        text-decoration-thickness: 2px;
+      }
+
+      .page {
+        width: 100%;
+        max-width: 720px;
+        margin: 0 auto;
+        padding: 40px 20px 48px;
+      }
+
+      header {
+        margin-bottom: 24px;
+      }
+
+      .eyebrow {
+        margin: 0 0 4px;
+        color: var(--accent);
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+
+      h1 {
+        font-size: 28px;
+        line-height: 1.2;
+      }
+
+      h2 {
+        margin-bottom: 8px;
+        font-size: 17px;
+        line-height: 1.3;
+      }
+
+      .meta {
+        margin-top: 8px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      section {
+        padding: 20px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: var(--surface);
+      }
+
+      section + section {
+        margin-top: 16px;
+      }
+
+      section > * + * {
+        margin-top: 12px;
+      }
+
+      ul {
+        margin: 0;
+        padding-left: 20px;
+      }
+
+      li + li {
+        margin-top: 6px;
+      }
+
+      .summary {
+        border-color: var(--accent);
+        background: var(--hover);
+      }
+
+      .note {
+        padding: 10px 12px;
+        border-radius: 8px;
+        background: var(--hover);
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      code {
+        padding: 1px 4px;
+        border-radius: 4px;
+        background: var(--hover);
+        font-size: 0.92em;
+        overflow-wrap: anywhere;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+
+      th,
+      td {
+        padding: 8px 10px;
+        border-bottom: 1px solid var(--border);
+        text-align: left;
+        vertical-align: top;
+      }
+
+      th {
+        color: var(--muted);
+        font-size: 12px;
+        letter-spacing: 0.02em;
+        text-transform: uppercase;
+      }
+
+      tr:last-child td {
+        border-bottom: 0;
+      }
+
+      footer {
+        margin-top: 24px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      @media (max-width: 520px) {
+        .page {
+          padding: 24px 12px 32px;
+        }
+
+        section {
+          padding: 16px;
+        }
+
+        h1 {
+          font-size: 24px;
+        }
+
+        table,
+        thead,
+        tbody,
+        tr,
+        th,
+        td {
+          display: block;
+        }
+
+        thead {
+          display: none;
+        }
+
+        tr {
+          padding: 8px 0;
+          border-bottom: 1px solid var(--border);
+        }
+
+        tr:last-child {
+          border-bottom: 0;
+        }
+
+        td {
+          padding: 2px 0;
+          border: 0;
+        }
+
+        td:first-child {
+          font-weight: 600;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <header>
+        <p class="eyebrow">Qriw Translate</p>
+        <h1>Privacy</h1>
+        <p class="meta">Last updated 5 December 2026</p>
+      </header>
+
+      <section class="summary" aria-labelledby="summary-heading">
+        <h2 id="summary-heading">In short</h2>
+        <ul>
+          <li>
+            Qriw sends only the text you choose to translate, the source language, and the target
+            language to the fixed Google Translate endpoint.
+          </li>
+          <li>
+            Text is sent only when you ask for a translation or enable automatic translation in
+            options.
+          </li>
+          <li>
+            Qriw keeps no translation history, analytics, telemetry, or remote configuration. The
+            translation cache lives in memory and disappears when the background context stops.
+          </li>
+          <li>
+            The translation endpoint is unofficial and is not affiliated with Google. It may
+            rate-limit, change, or block requests.
+          </li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="sent-heading">
+        <h2 id="sent-heading">What is sent</h2>
+        <p>
+          When Qriw translates, it sends a POST request to
+          <code>https://translate.googleapis.com/translate_a/single</code> containing:
+        </p>
+        <ul>
+          <li>the selected or typed text, up to 5,000 characters;</li>
+          <li>the source language, either <code>auto</code> or a language you chose;</li>
+          <li>the target language.</li>
+        </ul>
+        <p>
+          Qriw does not send the page URL, page title, tab history, browsing activity, account
+          details, or a user identifier. The request still carries the standard network metadata
+          that any HTTPS request includes, such as your IP address and browser user agent. Qriw does
+          not add an identifier to it.
+        </p>
+        <p class="note">
+          Selected text can contain personal or sensitive information. Only translate text you are
+          comfortable sending to Google.
+        </p>
+      </section>
+
+      <section aria-labelledby="when-heading">
+        <h2 id="when-heading">When text is sent</h2>
+        <p>
+          Qriw does not contact the translation service to decide whether to show the icon, on page
+          load, or on hover. A request is made only after one of these actions:
+        </p>
+        <ul>
+          <li>you select text and click the Qriw icon;</li>
+          <li>
+            you choose <strong>Immediately show popup</strong> and a supported selection settles;
+          </li>
+          <li>
+            you choose <strong>Translate selection with Qriw</strong> from the right-click menu;
+          </li>
+          <li>
+            you type or paste text in the toolbar popup and it translates after the typing pause, on
+            Ctrl/Cmd+Enter, or when you press Translate; or
+          </li>
+          <li>
+            you open the toolbar popup while text is selected, which prefills and translates that
+            selection once.
+          </li>
+        </ul>
+        <p>
+          Excluded sites suppress automatic icons and popups, but the toolbar popup and right-click
+          menu still translate when you use them.
+        </p>
+      </section>
+
+      <section aria-labelledby="stored-heading">
+        <h2 id="stored-heading">What is stored</h2>
+        <ul>
+          <li>
+            <strong>Preferences.</strong> Your primary language, selection mode, and same-language
+            toggle are stored in browser sync storage, with local storage as a fallback. Excluded
+            sites and the welcome-dismissed flag are stored locally. If browser sync is enabled,
+            preferences other than excluded sites may sync across your devices.
+          </li>
+          <li>
+            <strong>Translation cache.</strong> Successful translations are kept in memory in the
+            background context (about 50 entries for about 10 minutes). The cache is never written
+            to disk or extension storage and disappears when the background context stops.
+          </li>
+          <li>
+            <strong>Nothing else.</strong> Qriw stores no selected text, translation history,
+            analytics, telemetry, or remote configuration.
+          </li>
+        </ul>
+        <p>
+          Copy buttons write to the clipboard only when you click them. Text-to-speech uses the
+          browser's speech synthesis; Qriw itself makes no network request for it.
+        </p>
+      </section>
+
+      <section aria-labelledby="provider-heading">
+        <h2 id="provider-heading">The translation provider</h2>
+        <p>
+          Qriw uses the free Google Translate endpoint. It is unofficial, is not a documented or
+          supported API, and may rate-limit, change, or block requests at any time. Qriw shows the
+          failure and lets you retry when the service is unavailable. The provider is fixed in the
+          extension; Qriw does not accept a user-supplied endpoint.
+        </p>
+        <p>
+          Google handles requests under its own privacy policy. Qriw Translate is not affiliated
+          with, endorsed by, or sponsored by Google. Google Translate is a trademark of Google LLC.
+        </p>
+      </section>
+
+      <section aria-labelledby="permissions-heading">
+        <h2 id="permissions-heading">Permissions</h2>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Permission</th>
+              <th scope="col">Why Qriw needs it</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>storage</code></td>
+              <td>Save preferences, excluded sites, and the welcome-dismissed flag.</td>
+            </tr>
+            <tr>
+              <td><code>contextMenus</code></td>
+              <td>Add the right-click translation item.</td>
+            </tr>
+            <tr>
+              <td><code>activeTab</code></td>
+              <td>Give Qriw temporary access to the active tab when you invoke it.</td>
+            </tr>
+            <tr>
+              <td><code>clipboardWrite</code></td>
+              <td>Copy the source text or translation when you press a copy button.</td>
+            </tr>
+            <tr>
+              <td>Translation endpoint host access</td>
+              <td>Send requests only to <code>https://translate.googleapis.com/*</code>.</td>
+            </tr>
+            <tr>
+              <td><code>scripting</code> (Chrome build only)</td>
+              <td>Read the current selection from frames when prefilling the toolbar popup.</td>
+            </tr>
+            <tr>
+              <td>Content script on all sites</td>
+              <td>
+                Show the icon and bubble on pages and read only the current selection when you ask
+                for a translation.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <p>
+          Qriw does not request access to tabs, webRequest, webNavigation, notifications, offscreen
+          documents, unlimited storage, downloads, history, bookmarks, or cookies.
+        </p>
+      </section>
+
+      <footer>
+        <p>
+          This page describes the data flow in the version of Qriw you installed. The same policy is
+          available in <code>PRIVACY.md</code> in the source repository.
+        </p>
+        <p><a href="options.html">Back to options</a></p>
+      </footer>
+    </main>
+  </body>
+</html>

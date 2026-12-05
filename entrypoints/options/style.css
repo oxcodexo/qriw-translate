@@ -48,6 +48,15 @@ body {
   outline-offset: 2px;
 }
 
+a {
+  color: var(--accent);
+  text-underline-offset: 2px;
+}
+
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
 .page {
   width: 100%;
   max-width: 760px;

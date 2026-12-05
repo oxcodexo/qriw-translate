@@ -1,5 +1,12 @@
 import { defineConfig } from 'wxt';
 
+/**
+ * Placeholder add-on ID. Replace this with a unique, stable ID you control
+ * before signing with AMO. Changing it after the first submission makes AMO
+ * treat the upload as a different add-on.
+ */
+const PLACEHOLDER_EXTENSION_ID = 'qriw-translate@qriw.dev';
+
 export default defineConfig({
   manifest: ({ browser }) => ({
     name: 'Qriw Translate',
@@ -25,8 +32,11 @@ export default defineConfig({
       ? {
           browser_specific_settings: {
             gecko: {
-              id: 'qriw-translate@qriw.dev',
+              id: PLACEHOLDER_EXTENSION_ID,
               strict_min_version: '140.0',
+              data_collection_permissions: {
+                required: ['websiteContent'],
+              },
             },
           },
         }

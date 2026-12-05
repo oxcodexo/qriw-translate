@@ -5,6 +5,7 @@ node_modules/
 .agents/
 docs/
 AGENTS.md
+LICENSE
 skills-lock.json
 pnpm-lock.yaml
 public/
