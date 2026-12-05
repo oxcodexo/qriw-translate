@@ -563,7 +563,10 @@ export class QriwUi {
     const next =
       kind === 'source' ? withSourceLanguage(languages, code) : withTargetLanguage(languages, code);
     const changed = next.source !== languages.source || next.target !== languages.target;
-    this.closeLanguagePicker(false);
+    // Return focus to the language button instead of letting it fall to the
+    // document when the picker is removed. A focus drop outside the bubble
+    // dismisses it before the new translation can run.
+    this.closeLanguagePicker(true);
     if (!changed) return;
 
     this.setLanguages(next);
