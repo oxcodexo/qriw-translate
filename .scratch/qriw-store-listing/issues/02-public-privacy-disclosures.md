@@ -4,12 +4,21 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] `PRIVACY.md` contains a support section pointing to `https://github.com/oxcodexo/qriw-translate/issues`.
-- [ ] `PRIVACY.md` contains the exact statement: “The use of information received from Google APIs will adhere to the Chrome Web Store User Data Policy, including the Limited Use requirements.”
-- [ ] The bundled privacy page contains the same support link and Limited Use statement.
-- [ ] The policy still declares only the existing data flows: selected or typed text and language values sent to the fixed translation endpoint, preferences stored locally or in sync storage, and a memory-only translation cache.
-- [ ] A file-level test fails if either privacy surface loses the required support or Limited Use text.
-- [ ] The public GitHub-rendered policy URL is recorded in the store packet and returns a public page without authentication.
-- [ ] `pnpm check` passes.
+- [x] `PRIVACY.md` contains a support section pointing to `https://github.com/oxcodexo/qriw-translate/issues`.
+- [x] `PRIVACY.md` contains the exact statement: “The use of information received from Google APIs will adhere to the Chrome Web Store User Data Policy, including the Limited Use requirements.”
+- [x] The bundled privacy page contains the same support link and Limited Use statement.
+- [x] The policy still declares only the existing data flows: selected or typed text and language values sent to the fixed translation endpoint, preferences stored locally or in sync storage, and a memory-only translation cache.
+- [x] A file-level test fails if either privacy surface loses the required support or Limited Use text.
+- [x] The public GitHub-rendered policy URL is recorded in the store packet and returns a public page without authentication.
+- [x] `pnpm check` passes.
+
+## Comments
+
+- Implemented in `7b3f9f8` and merged in `e687b35`.
+- `src/privacy/disclosures.test.ts` asserts the support link and Limited Use statement on both
+  `PRIVACY.md` and `public/privacy.html`.
+- `pnpm check` passes.
+- Public policy URL: https://github.com/oxcodexo/qriw-translate/blob/main/PRIVACY.md. The URL
+  returned HTTP 200 before the release merge; the updated sections go live when `main` is pushed.
