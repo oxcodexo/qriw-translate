@@ -25,6 +25,7 @@ build does not use an add-on ID.
 - [Chrome Web Store listing copy and privacy practices](chrome.md)
 - [Reviewer notes](reviewer-notes.md)
 - [Submission runbook](runbook.md)
+- [Release evidence](release-evidence.md)
 - [Asset index and capture notes](assets/README.md)
 
 ## Store assets
