@@ -2,7 +2,7 @@
 
 <!-- Keep this policy in sync with public/privacy.html. -->
 
-**Last updated:** 5 December 2026
+**Last updated:** 6 December 2026
 
 Qriw Translate is a browser extension that translates text you select or type. This policy explains
 what leaves your browser, when it leaves, and what Qriw stores. The same policy is available inside
@@ -80,6 +80,10 @@ a user-supplied endpoint.
 Google handles requests under its own privacy policy. Qriw Translate is not affiliated with,
 endorsed by, or sponsored by Google. Google Translate is a trademark of Google LLC.
 
+## Chrome Web Store Limited Use
+
+The use of information received from Google APIs will adhere to the Chrome Web Store User Data Policy, including the Limited Use requirements.
+
 ## Permissions
 
 | Permission                       | Why Qriw needs it                                                                                                                                    |
@@ -98,3 +102,8 @@ Qriw does not request access to `tabs`, `webRequest`, `webNavigation`, `notifica
 The Firefox build declares `websiteContent` under
 `browser_specific_settings.gecko.data_collection_permissions.required` because selected or typed
 text is transmitted to the translation provider. No other data-collection categories are declared.
+
+## Support
+
+Qriw Translate is an open-source project. Report bugs, ask privacy questions, or request support in
+the [GitHub issue tracker](https://github.com/oxcodexo/qriw-translate/issues).
