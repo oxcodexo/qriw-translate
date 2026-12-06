@@ -33,7 +33,7 @@ pnpm install
 | `pnpm zip:firefox`       | Package the Firefox MV2 build with sources                 |
 | `pnpm zip:chrome`        | Package the Chrome MV3 build                               |
 
-Firefox MV2 is the primary target. The Chrome MV3 build shares the same source and is a smoke-tested compatibility target; it is not published in v1.
+Firefox MV2 is the primary target. The Chrome MV3 build shares the same source and is a smoke-tested compatibility target for the Chrome Web Store release.
 
 ## Load a temporary build
 
@@ -75,11 +75,11 @@ The toolbar popup translates typed text, and the right-click menu translates the
 
 ## Signing for AMO
 
-AMO unlisted signing is documented here but deferred until the maintainer has an AMO account and API credentials. Temporary loading through `about:debugging` remains the development path. There is no self-hosted update manifest in v1.
+The first public release is signed through AMO. The maintainer completes the initial submission after creating an AMO developer account and API credentials. Temporary loading through `about:debugging` remains the development path. There is no self-hosted update manifest in v1.
 
-### Choose a permanent extension ID first
+### Permanent extension ID
 
-The Firefox manifest currently uses the placeholder ID `qriw-translate@qriw.dev` in `wxt.config.ts`. AMO checks the ID when an add-on is first signed, so replace it with a unique, stable ID you control before the first submission, for example `qriw-translate@your-domain.example`. Use an email-like string or a GUID.
+The Firefox manifest uses the permanent add-on ID `{07e5b2ff-40d0-4759-a7d9-08e01d022fd7}` in `wxt.config.ts`. AMO checks the ID on the first submission and associates every later release with it.
 
 Keep the same ID for every later release. Changing it makes AMO treat the upload as a different add-on, so existing users do not receive updates.
 
@@ -100,12 +100,12 @@ Create an AMO developer account, then generate API keys from the AMO Developer H
 npx web-ext sign \
   --source-dir .output/firefox-mv2 \
   --artifacts-dir .output \
-  --channel unlisted \
+  --channel listed \
   --api-key "$WEB_EXT_API_KEY" \
   --api-secret "$WEB_EXT_API_SECRET"
 ```
 
-The signed `.xpi` is written to `.output`. Use `--channel listed` only when the add-on is ready for a public AMO listing; v1 is unlisted.
+The signed `.xpi` is written to `.output`. Replace `listed` with `unlisted` only for a self-distributed build.
 
 ### Sign by uploading to AMO
 
@@ -115,7 +115,7 @@ As an alternative, build the archive and upload it in the AMO Developer Hub:
 pnpm package:firefox
 ```
 
-Choose **Submit a New Add-on**, select the unlisted/self-distribution option, and upload `.output/qriw-firefox.xpi`. If AMO asks for source code, run `pnpm zip:firefox` and provide the generated sources archive.
+Choose **Submit a New Add-on** and upload `.output/qriw-firefox.xpi` for the public listing. If AMO asks for source code, run `pnpm zip:firefox` and provide the generated sources archive.
 
 ## Permissions and data collection
 
