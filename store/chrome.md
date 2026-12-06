@@ -63,12 +63,12 @@ Translate text the user selects or types into an in-page bubble on the current p
 
 - Store icon: `public/icon/128.png`
 - Screenshots, in order:
-  1. `store/assets/screenshot-01-translation-bubble.png`
-  2. `store/assets/screenshot-02-language-picker.png`
-  3. `store/assets/screenshot-03-toolbar-popup.png`
-  4. `store/assets/screenshot-04-options.png`
-  5. `store/assets/screenshot-05-rtl-dark-mode.png`
-- Small promotional tile: `store/assets/chrome-promo-tile-440x280.png`
+  1. `assets/screenshot-01-translation-bubble.png`
+  2. `assets/screenshot-02-language-picker.png`
+  3. `assets/screenshot-03-toolbar-popup.png`
+  4. `assets/screenshot-04-options.png`
+  5. `assets/screenshot-05-rtl-dark-mode.png`
+- Small promotional tile: `assets/chrome-promo-tile-440x280.png`
 - Marquee image: not required for the first submission.
 
 All screenshots are `1280x800` PNGs. The promotional tile is a `440x280` PNG.
