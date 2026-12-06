@@ -30,8 +30,10 @@ pnpm install
 | `pnpm build:chrome`      | Build the Chrome MV3 extension into `.output/chrome-mv3`   |
 | `pnpm build`             | Build both browser targets                                 |
 | `pnpm audit:permissions` | Audit both built manifests for the expected permission set |
+| `pnpm audit:release`     | Audit manifests, archives, privacy text, and store assets  |
 | `pnpm zip:firefox`       | Package the Firefox MV2 build with sources                 |
 | `pnpm zip:chrome`        | Package the Chrome MV3 build                               |
+| `pnpm release:prepare`   | Build, package, and audit the full release                 |
 
 Firefox MV2 is the primary target. The Chrome MV3 build shares the same source and is a smoke-tested compatibility target for the Chrome Web Store release.
 
@@ -73,28 +75,53 @@ The bubble closes on outside click, Escape, page scroll, window resize, selectio
 
 The toolbar popup translates typed text, and the right-click menu translates the current selection. The options page controls the primary language, selection mode, same-language behavior, and excluded sites. Its about section links to the bundled privacy page.
 
-## Signing for AMO
+## Publishing
 
-The first public release is signed through AMO. The maintainer completes the initial submission after creating an AMO developer account and API credentials. Temporary loading through `about:debugging` remains the development path. There is no self-hosted update manifest in v1.
+The first public release is `1.0.0`. Store copy, reviewer notes, and the human submission checklist live in [`store/`](./store/README.md). Account creation, payment, 2FA, and the final submissions are human steps.
+
+### Build the store packages
+
+```sh
+pnpm check
+pnpm build
+pnpm audit:permissions
+pnpm package:firefox
+pnpm zip:chrome
+pnpm zip:firefox
+pnpm audit:release
+```
+
+`pnpm release:prepare` runs the same sequence. The audit verifies the built manifests, archives, privacy surfaces, store assets, and packet, then writes [`store/release-evidence.md`](./store/release-evidence.md) with the artifact hashes.
+
+| Artifact               | Path                                       | Store             |
+| ---------------------- | ------------------------------------------ | ----------------- |
+| Firefox XPI            | `.output/qriw-firefox.xpi`                 | AMO               |
+| Firefox source archive | `.output/qriw-translate-1.0.0-sources.zip` | AMO source review |
+| Chrome MV3 ZIP         | `.output/qriw-translate-1.0.0-chrome.zip`  | Chrome Web Store  |
 
 ### Permanent extension ID
 
-The Firefox manifest uses the permanent add-on ID `{07e5b2ff-40d0-4759-a7d9-08e01d022fd7}` in `wxt.config.ts`. AMO checks the ID on the first submission and associates every later release with it.
+The Firefox manifest uses the permanent add-on ID `{07e5b2ff-40d0-4759-a7d9-08e01d022fd7}` in `wxt.config.ts`. AMO checks the ID on the first submission and associates every later release with it. Keep the same ID for every later release; changing it makes AMO treat the upload as a different add-on, so existing users do not receive updates.
 
-Keep the same ID for every later release. Changing it makes AMO treat the upload as a different add-on, so existing users do not receive updates.
+### Firefox Add-ons (AMO)
 
-### Build and lint
+1. Create or sign in to a Mozilla account and open the Developer Hub.
+2. Submit a new add-on, upload `.output/qriw-firefox.xpi`, and choose **Listed** and **Firefox Desktop**.
+3. Upload `.output/qriw-translate-1.0.0-sources.zip` when the source-code field appears.
+4. Fill the listing from [`store/amo.md`](./store/amo.md), including the summary, description, categories, privacy policy, and support URL.
+5. Paste the notes for reviewers from [`store/reviewer-notes.md`](./store/reviewer-notes.md).
+6. Submit for review. The full checklist is in [`store/runbook.md`](./store/runbook.md).
+
+The current `web-ext lint` warning `KEY_FIREFOX_ANDROID_UNSUPPORTED_BY_MIN_VERSION` is expected: the data-collection declaration requires Firefox for Android 142 while the desktop minimum is 140. Firefox for Android is out of scope for this release.
+
+To lint the Firefox build:
 
 ```sh
 pnpm build:firefox
 npx web-ext lint --source-dir .output/firefox-mv2
 ```
 
-Fix any errors. Document any remaining warnings before submitting. The current `web-ext lint` reports `KEY_FIREFOX_ANDROID_UNSUPPORTED_BY_MIN_VERSION` because the Firefox data-collection declaration requires Firefox for Android 142 while the desktop minimum is 140. Mobile Firefox is out of scope for v1, so this is an accepted warning.
-
-### Sign with the AMO API
-
-Create an AMO developer account, then generate API keys from the AMO Developer Hub. Keep the credentials out of the repository.
+Optional API signing uses `--channel listed`; keep the credentials out of the repository:
 
 ```sh
 npx web-ext sign \
@@ -105,17 +132,16 @@ npx web-ext sign \
   --api-secret "$WEB_EXT_API_SECRET"
 ```
 
-The signed `.xpi` is written to `.output`. Replace `listed` with `unlisted` only for a self-distributed build.
+### Chrome Web Store
 
-### Sign by uploading to AMO
+1. Register a Chrome Web Store developer account, pay the one-time fee, enable 2FA, and complete the trader/non-trader declaration.
+2. Create a new item and upload `.output/qriw-translate-1.0.0-chrome.zip`.
+3. Fill the listing from [`store/chrome.md`](./store/chrome.md), including the single-purpose statement, screenshots, promotional tile, privacy practices, and permission justifications.
+4. Submit for review. The full checklist is in [`store/runbook.md`](./store/runbook.md).
 
-As an alternative, build the archive and upload it in the AMO Developer Hub:
+### Release evidence
 
-```sh
-pnpm package:firefox
-```
-
-Choose **Submit a New Add-on** and upload `.output/qriw-firefox.xpi` for the public listing. If AMO asks for source code, run `pnpm zip:firefox` and provide the generated sources archive.
+The audit writes the version, artifact names, SHA-256 hashes, build date, and release commit to [`store/release-evidence.md`](./store/release-evidence.md). Add the live store URLs here after approval.
 
 ## Permissions and data collection
 

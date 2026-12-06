@@ -42,4 +42,7 @@ export default defineConfig({
         }
       : {}),
   }),
+  zip: {
+    excludeSources: ['store/assets/**', 'store/release-evidence.md'],
+  },
 });
