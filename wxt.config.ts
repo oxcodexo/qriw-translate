@@ -1,16 +1,16 @@
 import { defineConfig } from 'wxt';
 
 /**
- * Placeholder add-on ID. Replace this with a unique, stable ID you control
- * before signing with AMO. Changing it after the first submission makes AMO
- * treat the upload as a different add-on.
+ * Permanent Firefox add-on ID. AMO treats a changed ID as a different add-on,
+ * so this must not change after the first submission.
  */
-const PLACEHOLDER_EXTENSION_ID = 'qriw-translate@qriw.dev';
+const EXTENSION_ID = '{07e5b2ff-40d0-4759-a7d9-08e01d022fd7}';
 
 export default defineConfig({
   manifest: ({ browser }) => ({
     name: 'Qriw Translate',
     description: 'Translate selected text in an in-page bubble without leaving the page.',
+    homepage_url: 'https://github.com/oxcodexo/qriw-translate',
     action: {
       default_title: 'Qriw Translate',
     },
@@ -32,7 +32,7 @@ export default defineConfig({
       ? {
           browser_specific_settings: {
             gecko: {
-              id: PLACEHOLDER_EXTENSION_ID,
+              id: EXTENSION_ID,
               strict_min_version: '140.0',
               data_collection_permissions: {
                 required: ['websiteContent'],
@@ -42,4 +42,7 @@ export default defineConfig({
         }
       : {}),
   }),
+  zip: {
+    excludeSources: ['store/assets/**', 'store/release-evidence.md'],
+  },
 });
