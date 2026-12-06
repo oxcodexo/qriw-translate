@@ -1,33 +1,22 @@
 import { readFile } from 'node:fs/promises';
-
-const TRANSLATION_HOST = 'https://translate.googleapis.com/*';
-
-const FORBIDDEN_PERMISSIONS = [
-  'tabs',
-  'webRequest',
-  'webNavigation',
-  'notifications',
-  'offscreen',
-  'unlimitedStorage',
-  'downloads',
-  'history',
-  'bookmarks',
-  'cookies',
-];
-
-const COMMON_PERMISSIONS = ['storage', 'contextMenus', 'activeTab', 'clipboardWrite'];
+import {
+  CHROME_PERMISSIONS,
+  FIREFOX_PERMISSIONS,
+  FORBIDDEN_PERMISSIONS,
+  permissionSet,
+} from './manifest-permissions.mjs';
 
 const TARGETS = [
   {
     name: 'Firefox MV2',
     manifestPath: '.output/firefox-mv2/manifest.json',
-    required: COMMON_PERMISSIONS,
+    expected: FIREFOX_PERMISSIONS,
     requiresDataCollection: true,
   },
   {
     name: 'Chrome MV3',
     manifestPath: '.output/chrome-mv3/manifest.json',
-    required: [...COMMON_PERMISSIONS, 'scripting'],
+    expected: CHROME_PERMISSIONS,
     requiresDataCollection: false,
   },
 ];
@@ -40,38 +29,24 @@ async function readManifest(path) {
   }
 }
 
-function normalizedPermissions(manifest) {
-  return new Set([
-    ...(manifest.permissions ?? []),
-    ...(manifest.host_permissions ?? []),
-    ...(manifest.optional_permissions ?? []),
-    ...(manifest.optional_host_permissions ?? []),
-  ]);
-}
-
 function declaredDataCollection(manifest) {
   return manifest.browser_specific_settings?.gecko?.data_collection_permissions;
 }
 
-function auditTarget({ name, manifestPath, required, requiresDataCollection }, manifest) {
-  const permissions = normalizedPermissions(manifest);
+function auditTarget({ name, manifestPath, expected, requiresDataCollection }, manifest) {
+  const permissions = permissionSet(manifest);
   const errors = [];
 
   for (const permission of FORBIDDEN_PERMISSIONS) {
     if (permissions.has(permission)) errors.push(`forbidden permission: ${permission}`);
   }
 
-  for (const permission of required) {
+  for (const permission of expected) {
     if (!permissions.has(permission)) errors.push(`missing permission: ${permission}`);
   }
 
-  if (!permissions.has(TRANSLATION_HOST)) {
-    errors.push(`missing host permission: ${TRANSLATION_HOST}`);
-  }
-
-  const allowed = new Set([...required, TRANSLATION_HOST]);
   for (const permission of permissions) {
-    if (!allowed.has(permission)) errors.push(`unexpected permission: ${permission}`);
+    if (!expected.includes(permission)) errors.push(`unexpected permission: ${permission}`);
   }
 
   if (requiresDataCollection) {

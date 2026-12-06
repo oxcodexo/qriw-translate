@@ -8,16 +8,26 @@ details, and the final store submissions.
 
 - [ ] Confirm the version is `1.0.0` in `package.json` and both built manifests.
 - [ ] Confirm the Firefox add-on ID is `{07e5b2ff-40d0-4759-a7d9-08e01d022fd7}`.
-- [ ] Run `pnpm check`, `pnpm build`, `pnpm audit:permissions`, and the release audit on the final
-      commit.
+- [ ] Run `pnpm check` on the final commit.
+- [ ] Run `pnpm build` and `pnpm audit:permissions`.
 - [ ] Create `.output/qriw-firefox.xpi` with `pnpm package:firefox`.
 - [ ] Create `.output/qriw-translate-1.0.0-chrome.zip` with `pnpm zip:chrome`.
 - [ ] Create `.output/qriw-translate-1.0.0-sources.zip` with `pnpm zip:firefox`.
-- [ ] Record the package SHA-256 hashes and the release commit in the release evidence.
+- [ ] Run `pnpm audit:release` after the archives exist. It verifies the packages and writes the
+      SHA-256 hashes, build date, and release commit to
+      [release-evidence.md](release-evidence.md). `pnpm release:prepare` runs the whole sequence.
 - [ ] Decide which public support email will appear on the listings. Do not commit it.
 - [ ] Decide the publisher name. It appears publicly on both stores.
 - [ ] Decide the trader/non-trader status for the Chrome Web Store. Answer according to your legal
       situation; this runbook is not legal advice.
+
+## Repository publication
+
+- [ ] Merge the release branch into `main` and push it before opening the store dashboards.
+- [ ] Open https://github.com/oxcodexo/qriw-translate/blob/main/PRIVACY.md and confirm the Support
+      and Chrome Limited Use sections render on the public page.
+- [ ] Confirm the README and [store packet](README.md) links resolve on `main`.
+- [ ] Confirm [release-evidence.md](release-evidence.md) is present on `main`.
 
 ## AMO
 
@@ -131,7 +141,6 @@ archive contains the TypeScript source, lockfile, package metadata, and build co
 - [ ] Add the AMO and Chrome Web Store URLs to the README.
 - [ ] Add the store badges or links to the GitHub repository homepage if desired.
 - [ ] Update the release evidence with the live URLs and approval dates.
-- [ ] Close the store-publication tickets with the verification comment.
 - [ ] Announce the release.
 
 ## Credentials and security

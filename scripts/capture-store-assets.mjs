@@ -684,27 +684,22 @@ async function openPage(port, url, { width, height, deviceScaleFactor = 2, dark 
     () => evaluate(cdp, 'document.readyState === "complete"', false),
     `page load ${url}`,
   );
-  return { cdp, target };
+  return cdp;
 }
 
 async function positionSelection(cdp, id, top) {
-  const position = await evaluate(
+  await evaluate(
     cdp,
     `(() => {
       const element = document.getElementById(${JSON.stringify(id)});
       if (!element) return null;
       const rect = element.getBoundingClientRect();
       window.scrollBy(0, rect.top - ${top});
-      return {
-        before: rect.top,
-        after: element.getBoundingClientRect().top,
-        scrollY: window.scrollY,
-      };
+      return true;
     })()`,
     false,
   );
   await sleep(200);
-  return position;
 }
 
 async function selectElement(cdp, id) {
@@ -774,7 +769,6 @@ async function clickIconAndWait(cdp) {
           return {
             translation: shadow?.querySelector('.qriw-translation')?.textContent ?? '',
             error: shadow?.querySelector('.qriw-error')?.textContent ?? '',
-            loading: shadow?.querySelector('.qriw-status')?.textContent ?? '',
           };
         })()`,
       false,
@@ -896,57 +890,57 @@ async function compositePopup(backgroundPath, popupPath, destination) {
   return destination;
 }
 
-async function captureBubble(port) {
-  const { cdp } = await openPage(port, `http://127.0.0.1:${pagePort}/`, {
+async function captureTranslationScreenshot(
+  port,
+  { path = '/', selectionId, selectionTop, dark, destination, openPicker = false },
+) {
+  const cdp = await openPage(port, `http://127.0.0.1:${pagePort}${path}`, {
     width: 1280,
     height: 800,
-    dark: false,
+    dark,
   });
   await sleep(1200);
-  await positionSelection(cdp, 'selected', 330);
-  const selection = await selectElement(cdp, 'selected');
+  await positionSelection(cdp, selectionId, selectionTop);
+  const selection = await selectElement(cdp, selectionId);
   await sleep(300);
   await clickIconAndWait(cdp);
-  await sleep(400);
-  const out = await capturePng(cdp, join(OUT, 'screenshot-01-translation-bubble.png'), 1280, 800);
+  await sleep(openPicker ? 250 : 400);
+  if (openPicker) await openTargetPicker(cdp);
+  const out = await capturePng(cdp, join(OUT, destination), 1280, 800);
   console.log('captured', out, JSON.stringify(selection));
+}
+
+async function captureBubble(port) {
+  await captureTranslationScreenshot(port, {
+    selectionId: 'selected',
+    selectionTop: 330,
+    dark: false,
+    destination: 'screenshot-01-translation-bubble.png',
+  });
 }
 
 async function capturePicker(port) {
-  const { cdp } = await openPage(port, `http://127.0.0.1:${pagePort}/`, {
-    width: 1280,
-    height: 800,
+  await captureTranslationScreenshot(port, {
+    selectionId: 'picker-selection',
+    selectionTop: 600,
     dark: false,
+    destination: 'screenshot-02-language-picker.png',
+    openPicker: true,
   });
-  await sleep(1200);
-  await positionSelection(cdp, 'picker-selection', 600);
-  const selection = await selectElement(cdp, 'picker-selection');
-  await sleep(300);
-  await clickIconAndWait(cdp);
-  await sleep(250);
-  await openTargetPicker(cdp);
-  const out = await capturePng(cdp, join(OUT, 'screenshot-02-language-picker.png'), 1280, 800);
-  console.log('captured', out, JSON.stringify(selection));
 }
 
 async function captureDarkRtl(port) {
-  const { cdp } = await openPage(port, `http://127.0.0.1:${pagePort}/rtl`, {
-    width: 1280,
-    height: 800,
+  await captureTranslationScreenshot(port, {
+    path: '/rtl',
+    selectionId: 'selected',
+    selectionTop: 330,
     dark: true,
+    destination: 'screenshot-05-rtl-dark-mode.png',
   });
-  await sleep(1200);
-  await positionSelection(cdp, 'selected', 330);
-  const selection = await selectElement(cdp, 'selected');
-  await sleep(300);
-  await clickIconAndWait(cdp);
-  await sleep(400);
-  const out = await capturePng(cdp, join(OUT, 'screenshot-05-rtl-dark-mode.png'), 1280, 800);
-  console.log('captured', out, JSON.stringify(selection));
 }
 
 async function capturePopup(port, extensionId) {
-  const { cdp } = await openPage(port, `chrome-extension://${extensionId}/popup.html`, {
+  const cdp = await openPage(port, `chrome-extension://${extensionId}/popup.html`, {
     width: 380,
     height: 500,
     dark: false,
@@ -984,14 +978,14 @@ async function capturePopup(port, extensionId) {
   await evaluate(cdp, `document.activeElement?.blur?.(); true`, false);
   const popupPath = await capturePng(cdp, join(TMP, 'popup-natural.png'), 380, 500);
 
-  const backgroundPage = await openPage(port, `http://127.0.0.1:${pagePort}/popup-background`, {
+  const backgroundCdp = await openPage(port, `http://127.0.0.1:${pagePort}/popup-background`, {
     width: 1280,
     height: 800,
     dark: false,
   });
   await sleep(200);
   const backgroundPath = await capturePng(
-    backgroundPage.cdp,
+    backgroundCdp,
     join(TMP, 'popup-background.png'),
     1280,
     800,
@@ -1005,7 +999,7 @@ async function capturePopup(port, extensionId) {
 }
 
 async function captureOptions(port, extensionId) {
-  const { cdp } = await openPage(port, `chrome-extension://${extensionId}/options.html`, {
+  const cdp = await openPage(port, `chrome-extension://${extensionId}/options.html`, {
     width: 1152,
     height: 720,
     deviceScaleFactor: 1.1111111111111112,
@@ -1048,7 +1042,7 @@ async function captureOptions(port, extensionId) {
 }
 
 async function capturePromoTile(port) {
-  const { cdp } = await openPage(port, `http://127.0.0.1:${pagePort}/promo`, {
+  const cdp = await openPage(port, `http://127.0.0.1:${pagePort}/promo`, {
     width: 440,
     height: 280,
     dark: false,
@@ -1061,7 +1055,6 @@ async function capturePromoTile(port) {
 let pagePort = 0;
 let server;
 let chrome;
-let worker;
 
 try {
   if (!existsSync(join(EXTENSION, 'manifest.json'))) {
@@ -1103,7 +1096,7 @@ try {
   const port = await chromePort();
   const extensionId = extensionIdForPath(EXTENSION);
   const workerTarget = await findExtensionWorker(port, extensionId);
-  worker = new Cdp(workerTarget.webSocketDebuggerUrl);
+  const worker = new Cdp(workerTarget.webSocketDebuggerUrl);
   await worker.ready();
   await enableTranslationMock(worker);
   console.log('extension', extensionId);

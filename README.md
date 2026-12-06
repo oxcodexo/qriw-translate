@@ -6,6 +6,7 @@ Qriw Translate is a Firefox/Zen extension that translates selected text in an in
 
 - Node.js 24
 - pnpm 10
+- `unzip` for `pnpm audit:release`
 
 ## Development
 
@@ -141,7 +142,7 @@ npx web-ext sign \
 
 ### Release evidence
 
-The audit writes the version, artifact names, SHA-256 hashes, build date, and release commit to [`store/release-evidence.md`](./store/release-evidence.md). Add the live store URLs here after approval.
+The audit writes the version, artifact names, SHA-256 hashes, build date, and release commit to [`store/release-evidence.md`](./store/release-evidence.md). The release commit is the source tree the archives were built from; the evidence file is committed afterwards and is excluded from the source archive. Add the live store URLs here after approval.
 
 ## Permissions and data collection
 

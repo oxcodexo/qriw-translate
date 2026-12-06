@@ -50,7 +50,7 @@ What you can do
 - Exclude noisy sites while keeping manual translation available.
 
 What leaves your browser
-Qriw sends only the text you choose to translate, the source language, and the target language to the fixed Google translation endpoint. It sends nothing on page load, on hover, or just to decide whether to show the icon. Qriw keeps no translation history, analytics, telemetry, or remote configuration. Preferences and excluded sites are stored in browser storage. Successful translations are cached in memory only.
+Qriw sends only the text you choose to translate, the source language, and the target language to the fixed Google translation endpoint, and only when you request a translation. It sends nothing on page load, on hover, or just to decide whether to show the icon. Qriw keeps no translation history, analytics, telemetry, or remote configuration. Preferences and excluded sites are stored in browser storage. Successful translations are cached in memory only.
 
 The translation endpoint is unofficial, is not a documented or supported Google API, and may rate-limit or stop working. Qriw is not affiliated with, endorsed by, or sponsored by Google. Google Translate is a trademark of Google LLC.
 
@@ -66,11 +66,11 @@ Support: https://github.com/oxcodexo/qriw-translate/issues
 
 Upload the five `1280x800` PNGs in this order:
 
-1. `store/assets/screenshot-01-translation-bubble.png`
-2. `store/assets/screenshot-02-language-picker.png`
-3. `store/assets/screenshot-03-toolbar-popup.png`
-4. `store/assets/screenshot-04-options.png`
-5. `store/assets/screenshot-05-rtl-dark-mode.png`
+1. `assets/screenshot-01-translation-bubble.png`
+2. `assets/screenshot-02-language-picker.png`
+3. `assets/screenshot-03-toolbar-popup.png`
+4. `assets/screenshot-04-options.png`
+5. `assets/screenshot-05-rtl-dark-mode.png`
 
 ## Notes for reviewers
 
